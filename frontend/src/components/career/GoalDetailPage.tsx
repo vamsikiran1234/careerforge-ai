@@ -322,7 +322,7 @@ export default function GoalDetailPage() {
                 <h3 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
                   Progress Over Time
                 </h3>
-                <ProgressChart goalId={goal.id} />
+                <ProgressChart goalId={goal.id} goal={goal} />
               </div>
             </div>
           )}
