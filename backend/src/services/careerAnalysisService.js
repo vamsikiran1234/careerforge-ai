@@ -380,7 +380,74 @@ function buildFallbackMilestones(currentRole, targetRole, timeframeMonths = 6) {
 function buildFallbackSkillGaps(currentRole, targetRole) {
   const targetLower = (targetRole || '').toLowerCase();
 
-  if (/ai|machine learning|deep learning|data scientist/i.test(targetLower)) {
+  // 1. Java Full Stack / Spring Boot
+  if (/java|spring/i.test(targetLower)) {
+    return [
+      {
+        skillName: "Java 21+ & Concurrent Programming",
+        category: "TECHNICAL",
+        currentLevel: 4,
+        targetLevel: 9,
+        gap: 5,
+        priority: "HIGH",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Master Java streams, generics, Virtual Threads (Project Loom), and clean OOP design patterns."
+        }
+      },
+      {
+        skillName: "Spring Boot 3 & RESTful Microservices",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 9,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 5,
+        learningStrategy: {
+          approach: "Build production REST APIs with Spring Boot 3, validation, centralized exception handling, and OpenAPI docs."
+        }
+      },
+      {
+        skillName: "Spring Security 6 (JWT & RBAC)",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 8,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 3,
+        learningStrategy: {
+          approach: "Implement stateless JWT authentication, refresh tokens, and role-based access control with @PreAuthorize."
+        }
+      },
+      {
+        skillName: "Spring Data JPA, Hibernate & PostgreSQL",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 8,
+        gap: 5,
+        priority: "MEDIUM",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Eliminate N+1 queries, write Flyway migrations, and tune HikariCP connection pools."
+        }
+      },
+      {
+        skillName: "React, TypeScript & API Integration",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 8,
+        gap: 5,
+        priority: "MEDIUM",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Build type-safe React frontends using TypeScript, Tailwind CSS, and TanStack Query connected to Spring APIs."
+        }
+      }
+    ];
+  }
+
+  // 2. AI / Machine Learning / Data Science / GenAI
+  if (/\bai\b|artificial intelligence|machine learning|deep learning|data scientist|nlp|llm|generative/i.test(targetLower)) {
     return [
       {
         skillName: "Python & Advanced Scripting",
@@ -415,7 +482,7 @@ function buildFallbackSkillGaps(currentRole, targetRole) {
         priority: "HIGH",
         estimatedWeeks: 5,
         learningStrategy: {
-          approach: "Implement retrieval-augmented generation with vector databases (Chroma/Pinecone), hybrid search, and LangChain/LlamaIndex."
+          approach: "Implement retrieval-augmented generation with vector databases (Qdrant/Chroma), hybrid search, and cross-encoder reranking."
         }
       },
       {
@@ -431,19 +498,7 @@ function buildFallbackSkillGaps(currentRole, targetRole) {
         }
       },
       {
-        skillName: "SQL & Data Pipeline Engineering",
-        category: "TECHNICAL",
-        currentLevel: 3,
-        targetLevel: 7,
-        gap: 4,
-        priority: "MEDIUM",
-        estimatedWeeks: 3,
-        learningStrategy: {
-          approach: "Write complex analytical SQL queries with Window functions, CTEs, and automated Pandas data transformations."
-        }
-      },
-      {
-        skillName: "FastAPI, Docker & Model Deployment",
+        skillName: "FastAPI, Docker & LLMOps Deployment",
         category: "TECHNICAL",
         currentLevel: 2,
         targetLevel: 7,
@@ -455,7 +510,280 @@ function buildFallbackSkillGaps(currentRole, targetRole) {
         }
       }
     ];
-  } else if (/web|frontend|fullstack|react/i.test(targetLower)) {
+  }
+
+  // 3. Data Engineer / Analytics
+  if (/data engineer|analytics|etl|spark|airflow|bi developer/i.test(targetLower)) {
+    return [
+      {
+        skillName: "Advanced SQL, Window Functions & Query Tuning",
+        category: "TECHNICAL",
+        currentLevel: 4,
+        targetLevel: 9,
+        gap: 5,
+        priority: "HIGH",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Master CTEs, window functions, partitioning, and execution plan analysis on PostgreSQL/Snowflake."
+        }
+      },
+      {
+        skillName: "Distributed Data Processing (PySpark / Kafka)",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 8,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 5,
+        learningStrategy: {
+          approach: "Build batch and streaming ETL pipelines handling schema evolution and idempotent writes."
+        }
+      },
+      {
+        skillName: "Orchestration & Analytics Engineering (Airflow & dbt)",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 8,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Model warehouse transformations with dbt tests and schedule reliable DAGs in Apache Airflow."
+        }
+      },
+      {
+        skillName: "Cloud Data Warehousing (Snowflake / BigQuery)",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 7,
+        gap: 5,
+        priority: "MEDIUM",
+        estimatedWeeks: 3,
+        learningStrategy: {
+          approach: "Design dimensional star schemas and optimize storage/compute costs in modern cloud warehouses."
+        }
+      }
+    ];
+  }
+
+  // 4. DevOps / Cloud / SRE
+  if (/devops|cloud|sre|site reliability|platform engineer|kubernetes|aws|azure|gcp/i.test(targetLower)) {
+    return [
+      {
+        skillName: "Docker & Kubernetes Production Orchestration",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 9,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 5,
+        learningStrategy: {
+          approach: "Deploy multi-container workloads with Helm charts, liveness probes, autoscaling, and ingress controllers."
+        }
+      },
+      {
+        skillName: "Cloud Architecture & IAM (AWS / GCP)",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 8,
+        gap: 5,
+        priority: "HIGH",
+        estimatedWeeks: 5,
+        learningStrategy: {
+          approach: "Design VPC networking, least-privilege IAM policies, managed databases, and serverless workloads."
+        }
+      },
+      {
+        skillName: "Infrastructure as Code (Terraform)",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 8,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Write reusable Terraform modules with remote state locking and automated plan/apply pipelines."
+        }
+      },
+      {
+        skillName: "Observability (Prometheus, Grafana & OpenTelemetry)",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 7,
+        gap: 5,
+        priority: "MEDIUM",
+        estimatedWeeks: 3,
+        learningStrategy: {
+          approach: "Instrument distributed tracing, structured logs, and SLO-based alerting dashboards."
+        }
+      }
+    ];
+  }
+
+  // 5. Mobile Developer
+  if (/mobile|flutter|react native|android|ios|kotlin|swift/i.test(targetLower)) {
+    return [
+      {
+        skillName: "Cross-Platform / Native UI Architecture",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 9,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 5,
+        learningStrategy: {
+          approach: "Build responsive 60fps mobile interfaces, custom animations, and adaptive layouts across screen sizes."
+        }
+      },
+      {
+        skillName: "Mobile State Management & Offline Persistence",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 8,
+        gap: 5,
+        priority: "HIGH",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Implement predictable state flows with local SQLite/Realm caching and background sync."
+        }
+      },
+      {
+        skillName: "Native Device APIs, Auth & Push Notifications",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 8,
+        gap: 6,
+        priority: "MEDIUM",
+        estimatedWeeks: 3,
+        learningStrategy: {
+          approach: "Integrate biometric auth, deep linking, camera/location permissions, and FCM push notifications."
+        }
+      },
+      {
+        skillName: "Mobile CI/CD & Store Release Automation",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 7,
+        gap: 5,
+        priority: "MEDIUM",
+        estimatedWeeks: 2,
+        learningStrategy: {
+          approach: "Automate signing, beta distribution, and App Store / Play Store releases with Fastlane."
+        }
+      }
+    ];
+  }
+
+  // 6. Cybersecurity
+  if (/security|cyber|appsec|infosec|pentest|soc/i.test(targetLower)) {
+    return [
+      {
+        skillName: "Application Security & OWASP Top 10 Mitigation",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 9,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 5,
+        learningStrategy: {
+          approach: "Identify and remediate injection, broken access control, SSRF, and XSS vulnerabilities."
+        }
+      },
+      {
+        skillName: "Network, Cloud Security & Zero Trust IAM",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 8,
+        gap: 5,
+        priority: "HIGH",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Harden cloud infrastructure, configure WAF/TLS, and enforce least-privilege identity policies."
+        }
+      },
+      {
+        skillName: "Threat Modeling & Vulnerability Assessment",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 8,
+        gap: 6,
+        priority: "MEDIUM",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Run STRIDE threat modeling, SAST/DAST scanning in CI, and penetration testing workflows."
+        }
+      },
+      {
+        skillName: "SIEM Monitoring & Incident Response",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 7,
+        gap: 5,
+        priority: "MEDIUM",
+        estimatedWeeks: 3,
+        learningStrategy: {
+          approach: "Analyze security logs, write detection rules, and execute incident triage playbooks."
+        }
+      }
+    ];
+  }
+
+  // 7. Backend Engineer
+  if (/backend|back[- ]?end|api engineer|node\.?js|golang|django|fastapi/i.test(targetLower)) {
+    return [
+      {
+        skillName: "Scalable API Design (REST / GraphQL / gRPC)",
+        category: "TECHNICAL",
+        currentLevel: 4,
+        targetLevel: 9,
+        gap: 5,
+        priority: "HIGH",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Design idempotent endpoints, rate limiting, pagination, and versioned API contracts."
+        }
+      },
+      {
+        skillName: "Database Internals, Indexing & Transactions",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 8,
+        gap: 5,
+        priority: "HIGH",
+        estimatedWeeks: 5,
+        learningStrategy: {
+          approach: "Optimize B-Tree/GIN indexes, analyze EXPLAIN ANALYZE plans, and handle isolation levels safely."
+        }
+      },
+      {
+        skillName: "Redis Caching & Asynchronous Message Queues",
+        category: "TECHNICAL",
+        currentLevel: 2,
+        targetLevel: 8,
+        gap: 6,
+        priority: "HIGH",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Implement cache-aside patterns, distributed locks, and event-driven workers with Kafka/BullMQ."
+        }
+      },
+      {
+        skillName: "Backend Security, Observability & Docker",
+        category: "TECHNICAL",
+        currentLevel: 3,
+        targetLevel: 8,
+        gap: 5,
+        priority: "MEDIUM",
+        estimatedWeeks: 3,
+        learningStrategy: {
+          approach: "Implement OAuth2/JWT, structured logging, health checks, and containerized deployments."
+        }
+      }
+    ];
+  }
+
+  // 8. Web / Frontend / Full Stack / React
+  if (/web|frontend|front[- ]?end|full[- ]?stack|fullstack|react|next\.?js|angular|vue/i.test(targetLower)) {
     return [
       {
         skillName: "TypeScript & Strict Type Systems",
@@ -518,46 +846,37 @@ function buildFallbackSkillGaps(currentRole, targetRole) {
         }
       }
     ];
-  } else {
+  }
+
+  // 9. Product Management / UI/UX
+  if (/product manager|\bpm\b|ui\/ux|ux|designer/i.test(targetLower)) {
     return [
       {
-        skillName: "Core Programming Language Mastery",
-        category: "TECHNICAL",
-        currentLevel: 4,
-        targetLevel: 8,
-        gap: 4,
+        skillName: "Product Discovery, User Research & Validation",
+        category: "DOMAIN_KNOWLEDGE",
+        currentLevel: 3,
+        targetLevel: 9,
+        gap: 6,
         priority: "HIGH",
         estimatedWeeks: 4,
         learningStrategy: {
-          approach: "Master language design patterns, memory management, and asynchronous control flows."
+          approach: "Conduct structured user interviews, synthesize pain points, and validate hypotheses before building."
         }
       },
       {
-        skillName: "System Architecture & API Design",
-        category: "TECHNICAL",
+        skillName: "Roadmapping, Prioritization & Metrics (OKRs)",
+        category: "DOMAIN_KNOWLEDGE",
         currentLevel: 3,
         targetLevel: 8,
         gap: 5,
         priority: "HIGH",
-        estimatedWeeks: 5,
+        estimatedWeeks: 4,
         learningStrategy: {
-          approach: "Design clean RESTful/gRPC interfaces with separation of concerns and modular service layers."
+          approach: "Apply RICE/Kano frameworks, define North Star metrics, and run A/B experiments."
         }
       },
       {
-        skillName: "Database Engineering & Indexing",
-        category: "TECHNICAL",
-        currentLevel: 3,
-        targetLevel: 7,
-        gap: 4,
-        priority: "MEDIUM",
-        estimatedWeeks: 3,
-        learningStrategy: {
-          approach: "Write optimized SQL queries, manage transactions with ACID guarantees, and configure connection pools."
-        }
-      },
-      {
-        skillName: "Docker Containerization & CI/CD",
+        skillName: "Technical Fluency & System Trade-offs",
         category: "TECHNICAL",
         currentLevel: 2,
         targetLevel: 7,
@@ -565,11 +884,76 @@ function buildFallbackSkillGaps(currentRole, targetRole) {
         priority: "MEDIUM",
         estimatedWeeks: 3,
         learningStrategy: {
-          approach: "Containerize applications with multi-stage Dockerfiles and automate tests using GitHub Actions."
+          approach: "Collaborate effectively with engineering on API constraints, latency budgets, and scope trade-offs."
+        }
+      },
+      {
+        skillName: "Cross-Functional Leadership & Stakeholder Communication",
+        category: "SOFT_SKILL",
+        currentLevel: 4,
+        targetLevel: 9,
+        gap: 5,
+        priority: "MEDIUM",
+        estimatedWeeks: 4,
+        learningStrategy: {
+          approach: "Write crisp PRDs, align design/engineering teams, and communicate clear trade-offs to leadership."
         }
       }
     ];
   }
+
+  // 10. Dynamic Role-Scoped Fallback
+  const roleLabel = targetRole || 'Software Engineering';
+  return [
+    {
+      skillName: `${roleLabel} Core Fundamentals & Patterns`,
+      category: "TECHNICAL",
+      currentLevel: 4,
+      targetLevel: 9,
+      gap: 5,
+      priority: "HIGH",
+      estimatedWeeks: 4,
+      learningStrategy: {
+        approach: `Master the core idioms, design patterns, and production standards expected for ${roleLabel}.`
+      }
+    },
+    {
+      skillName: "System Architecture & Scalability",
+      category: "TECHNICAL",
+      currentLevel: 3,
+      targetLevel: 8,
+      gap: 5,
+      priority: "HIGH",
+      estimatedWeeks: 5,
+      learningStrategy: {
+        approach: "Design modular services, caching layers, and fault-tolerant APIs."
+      }
+    },
+    {
+      skillName: "Data Modeling & Performance Optimization",
+      category: "TECHNICAL",
+      currentLevel: 3,
+      targetLevel: 8,
+      gap: 5,
+      priority: "MEDIUM",
+      estimatedWeeks: 3,
+      learningStrategy: {
+        approach: "Write optimized queries, manage ACID transactions, and profile bottlenecks."
+      }
+    },
+    {
+      skillName: "Automated Testing, Docker & CI/CD",
+      category: "TECHNICAL",
+      currentLevel: 2,
+      targetLevel: 7,
+      gap: 5,
+      priority: "MEDIUM",
+      estimatedWeeks: 3,
+      learningStrategy: {
+        approach: "Containerize applications with Docker and automate test suites in GitHub Actions."
+      }
+    }
+  ];
 }
 
 function buildFallbackLearningResources(skillsList = [], targetRole = '') {
