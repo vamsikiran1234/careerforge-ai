@@ -18,14 +18,16 @@ import {
 interface QuizHistoryProps {
   onBack: () => void;
   onViewResults?: (session: any) => void;
+  onContinueSession?: (sessionId: string) => void;
 }
 
-const QuizHistory: React.FC<QuizHistoryProps> = ({ onBack, onViewResults }) => {
+const QuizHistory: React.FC<QuizHistoryProps> = ({ onBack, onViewResults, onContinueSession }) => {
   const { user } = useAuthStore();
-  const { getUserQuizSessions, isLoading, error } = useQuizStore();
+  const { getUserQuizSessions, getQuizSession, isLoading, error } = useQuizStore();
   const [sessions, setSessions] = useState<any[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
   const [isLoadingLocal, setIsLoadingLocal] = useState(false);
+  const [resumingId, setResumingId] = useState<string | null>(null);
   const hasLoadedRef = React.useRef(false);
 
   useEffect(() => {
@@ -396,14 +398,28 @@ const QuizHistory: React.FC<QuizHistoryProps> = ({ onBack, onViewResults }) => {
                     {!session.completedAt && (
                       <Button 
                         size="sm"
-                        onClick={() => {
-                          // TODO: Implement continue functionality
-                          console.log('Continue session:', session.id);
-                          alert('Continue functionality coming soon!');
+                        disabled={resumingId === session.id}
+                        onClick={async () => {
+                          try {
+                            setResumingId(session.id);
+                            await getQuizSession(session.id);
+                            onContinueSession?.(session.id);
+                          } catch (err: any) {
+                            setLocalError(err.message || 'Failed to resume quiz session');
+                          } finally {
+                            setResumingId(null);
+                          }
                         }}
                         className="flex items-center space-x-2"
                       >
-                        <span>Continue</span>
+                        {resumingId === session.id ? (
+                          <>
+                            <LoadingSpinner size="sm" />
+                            <span>Resuming...</span>
+                          </>
+                        ) : (
+                          <span>Continue</span>
+                        )}
                       </Button>
                     )}
                   </div>

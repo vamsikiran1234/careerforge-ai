@@ -252,19 +252,42 @@ export const useQuizStore = create<QuizState>()(
         set({ isLoading: true, error: null });
         try {
           const response = await apiClient.get(`/quiz/session/${sessionId}`);
-          const data = (response.data as any).data;
+          if (response.status === 'error') {
+            throw new Error(response.message || 'Failed to load quiz session');
+          }
+
+          const payload = (response as any).data || {};
+          const session = payload.session || payload;
+
+          if (session.isComplete || session.completedAt) {
+            set({
+              currentSession: null,
+              results: {
+                sessionId: session.id || payload.sessionId,
+                recommendations: session.results || {},
+                completedAt: session.completedAt,
+              },
+              isLoading: false,
+            });
+            return;
+          }
+
+          if (!payload.question) {
+            throw new Error('Could not restore the active question for this session');
+          }
 
           set({
+            results: null,
             currentSession: {
-              sessionId: data.sessionId,
-              currentStage: data.currentStage,
-              question: data.currentQuestion,
-              progress: data.progress,
+              sessionId: payload.sessionId || session.id,
+              currentStage: payload.currentStage || session.currentStage,
+              question: payload.question,
+              progress: payload.progress || session.progress,
             },
             isLoading: false,
           });
         } catch (error: any) {
-          const errorMessage = error.response?.data?.message || 'Failed to get quiz session';
+          const errorMessage = error.response?.data?.message || error.message || 'Failed to get quiz session';
           set({ error: errorMessage, isLoading: false });
           throw new Error(errorMessage);
         }

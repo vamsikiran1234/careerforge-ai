@@ -418,8 +418,76 @@ const quizController = {
     const currentQuestionNumber = Math.min(totalAnswered + 1, TOTAL_QUESTIONS);
     const percentage = session.completedAt ? 100 : Math.round(((currentQuestionNumber - 1) / TOTAL_QUESTIONS) * 100);
 
+    // Resolve or generate the active question when resuming an incomplete session
+    let activeQuestionPayload = null;
+    if (!session.completedAt) {
+      let activeQ =
+        session.quizQuestions.find((q) => !q.userAnswer) ||
+        (session.quizQuestions.length > totalAnswered
+          ? session.quizQuestions[session.quizQuestions.length - 1]
+          : null);
+
+      if (!activeQ) {
+        const nextStep = await aiService.quizNext(
+          session.id,
+          parsedAnswers,
+          session.currentStage || 'SKILLS_ASSESSMENT'
+        );
+        if (nextStep && !nextStep.isComplete) {
+          activeQ = await prisma.quizQuestion.create({
+            data: {
+              quizSessionId: session.id,
+              questionText: nextStep.question,
+              options: JSON.stringify(nextStep.options || []),
+              stage: nextStep.stage || session.currentStage || 'SKILLS_ASSESSMENT',
+              order: session.quizQuestions.length + 1,
+            },
+          });
+          if (nextStep.stage && nextStep.stage !== session.currentStage) {
+            await prisma.quizSession.update({
+              where: { id: session.id },
+              data: { currentStage: nextStep.stage },
+            });
+            session.currentStage = nextStep.stage;
+          }
+        }
+      }
+
+      if (activeQ) {
+        let parsedOpts = [];
+        try {
+          parsedOpts =
+            typeof activeQ.options === 'string'
+              ? JSON.parse(activeQ.options || '[]')
+              : activeQ.options || [];
+        } catch {
+          parsedOpts = [];
+        }
+        activeQuestionPayload = {
+          id: activeQ.id,
+          text: activeQ.questionText,
+          options: parsedOpts,
+          stage: activeQ.stage || session.currentStage,
+        };
+      }
+    }
+
+    const progressPayload = {
+      currentQuestion: session.completedAt ? TOTAL_QUESTIONS : currentQuestionNumber,
+      totalQuestions: TOTAL_QUESTIONS,
+      stageQuestion: session.completedAt ? 5 : (((currentQuestionNumber - 1) % 5) + 1),
+      stageTotalQuestions: 5,
+      currentStage: Math.min(Math.max(currentStageIndex + 1, 1), stageOrder.length),
+      totalStages: stageOrder.length,
+      percentage,
+    };
+
     res.status(200).json(
       createResponse('success', 'Quiz session retrieved successfully', {
+        sessionId: session.id,
+        currentStage: session.currentStage,
+        question: activeQuestionPayload,
+        progress: progressPayload,
         session: {
           id: session.id,
           currentStage: session.currentStage,
@@ -437,15 +505,7 @@ const quizController = {
               ? JSON.parse(q.options || '[]') 
               : (q.options || [])
           })),
-          progress: {
-            currentQuestion: session.completedAt ? TOTAL_QUESTIONS : currentQuestionNumber,
-            totalQuestions: TOTAL_QUESTIONS,
-            stageQuestion: session.completedAt ? 5 : (((currentQuestionNumber - 1) % 5) + 1),
-            stageTotalQuestions: 5,
-            currentStage: Math.min(Math.max(currentStageIndex + 1, 1), stageOrder.length),
-            totalStages: stageOrder.length,
-            percentage,
-          },
+          progress: progressPayload,
         },
       })
     );

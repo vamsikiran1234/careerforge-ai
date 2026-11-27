@@ -260,6 +260,10 @@ const QuizPage: React.FC = () => {
           <QuizHistory 
             onBack={() => setView('start')} 
             onViewResults={handleViewHistoryResults}
+            onContinueSession={() => {
+              setHistoryResults(null);
+              setView('quiz');
+            }}
           />
         )}
       </div>
