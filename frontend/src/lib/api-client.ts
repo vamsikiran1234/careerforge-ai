@@ -1,6 +1,63 @@
 import axios from 'axios';
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse } from '@/types';
+import { useRateLimitStore } from '@/store/rateLimit';
+
+/**
+ * Extract 429 rate-limit metadata from an Axios error and notify the global store.
+ */
+export const notifyIfRateLimited = (error: any): boolean => {
+  if (error?.response?.status !== 429) {
+    return false;
+  }
+
+  const data = error.response.data;
+  const headerRetryAfter = Number(error.response.headers?.['retry-after']);
+  const bodyRetryAfter = Number(data?.retryAfter ?? data?.data?.retryAfter);
+  const retryAfter =
+    Number.isFinite(bodyRetryAfter) && bodyRetryAfter > 0
+      ? bodyRetryAfter
+      : Number.isFinite(headerRetryAfter) && headerRetryAfter > 0
+        ? headerRetryAfter
+        : 60;
+
+  const message =
+    (typeof data === 'string' && data.trim()) ||
+    data?.message ||
+    data?.error ||
+    'Too many requests. Please wait a moment before trying again.';
+
+  const errorCode = data?.errorCode || data?.data?.errorCode || 'RATE_LIMITED';
+
+  useRateLimitStore.getState().triggerRateLimit({
+    message,
+    retryAfter,
+    errorCode,
+    endpoint: error.config?.url,
+  });
+
+  return true;
+};
+
+let globalAxiosInterceptorRegistered = false;
+
+/**
+ * Ensures direct `axios` calls (outside ApiClient) also surface 429 rate-limit UX.
+ */
+export const ensureGlobalAxiosRateLimitInterceptor = () => {
+  if (globalAxiosInterceptorRegistered) return;
+  globalAxiosInterceptorRegistered = true;
+
+  axios.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      notifyIfRateLimited(error);
+      return Promise.reject(error);
+    }
+  );
+};
+
+ensureGlobalAxiosRateLimitInterceptor();
 
 /**
  * Universal helper to safely retrieve an active, non-null auth token
@@ -66,6 +123,8 @@ class ApiClient {
         return response;
       },
       (error) => {
+        notifyIfRateLimited(error);
+
         const isAuthEndpoint = error.config?.url?.includes('/auth/');
         const isShareEndpoint = error.config?.url?.includes('/share/');
 

@@ -13,13 +13,25 @@ const createRateLimiter = (options = {}) => {
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res) => {
-      const retryAfter = Math.ceil(options.windowMs / 1000) || 900;
-      res.set('Retry-After', retryAfter);
-      res.status(429).json(options.message || {
-        status: 'error',
-        message: 'Too many requests from this IP, please try again later.',
-        errorCode: 'RATE_LIMITED',
-        retryAfter
+      const retryAfter = req.rateLimit?.resetTime
+        ? Math.max(1, Math.ceil((new Date(req.rateLimit.resetTime).getTime() - Date.now()) / 1000))
+        : Math.ceil((options.windowMs || 900000) / 1000) || 900;
+      res.set('Retry-After', String(retryAfter));
+      const basePayload = options.message && typeof options.message === 'object'
+        ? options.message
+        : {
+            status: 'error',
+            message: 'Too many requests from this IP, please try again later.',
+          };
+      res.status(429).json({
+        ...basePayload,
+        errorCode: basePayload.data?.errorCode || basePayload.errorCode || 'RATE_LIMITED',
+        retryAfter,
+        data: {
+          ...(basePayload.data || {}),
+          errorCode: basePayload.data?.errorCode || basePayload.errorCode || 'RATE_LIMITED',
+          retryAfter,
+        },
       });
     },
   };

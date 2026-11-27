@@ -12,6 +12,7 @@ import AuthDebugPage from '@/components/auth/AuthDebugPage';
 import EnvDebugPage from '@/components/debug/EnvDebugPage';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { RateLimitBanner } from '@/components/common/RateLimitBanner';
 import { LoadingPage } from '@/components/ui/Loading';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { RoleProvider } from '@/contexts/RoleContext';
@@ -147,6 +148,7 @@ function App() {
             <Router>
               <RoleProvider>
                 <div className="App">
+                  <RateLimitBanner />
                   <Routes>
                 {/* Public Routes */}
                 <Route
