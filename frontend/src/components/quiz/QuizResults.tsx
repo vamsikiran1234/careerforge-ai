@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import type { QuizResult } from '../../store/quiz';
@@ -31,6 +32,7 @@ const QuizResults: React.FC<QuizResultsProps> = ({
   onNewQuiz, 
   onViewHistory 
 }) => {
+  const navigate = useNavigate();
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -476,7 +478,10 @@ const QuizResults: React.FC<QuizResultsProps> = ({
               <span>View History</span>
             </Button>
             
-            <Button className="flex items-center space-x-2">
+            <Button 
+              onClick={() => navigate('/app/mentors')}
+              className="flex items-center space-x-2"
+            >
               <span>Find Mentors</span>
               <ArrowRight className="w-4 h-4" />
             </Button>
