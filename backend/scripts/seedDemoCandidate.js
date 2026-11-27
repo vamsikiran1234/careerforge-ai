@@ -704,7 +704,6 @@ CMD ["node", "dist/server.js"]
           duration: 45,
           timezone: 'Asia/Kolkata',
           status: 'COMPLETED',
-          completedAt: new Date(now - 8 * 24 * 3600 * 1000),
         },
         {
           mentorId: acceptedConn.mentorId,
