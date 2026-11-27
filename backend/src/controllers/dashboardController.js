@@ -42,9 +42,10 @@ const getUserDashboardStats = async (req, res) => {
     // eslint-disable-next-line no-console
     console.log('✅ Using userId:', userId);
 
-    // Calculate date for "this week" (last 7 days)
+    // Calculate date for "this week" (7-day inclusive window starting 6 days ago at 00:00:00)
     const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - DAYS_IN_WEEK);
+    weekAgo.setDate(weekAgo.getDate() - (DAYS_IN_WEEK - 1));
+    weekAgo.setHours(0, 0, 0, 0);
 
     const mentorProfile = await prisma.mentorProfile.findUnique({ where: { userId } });
     const mentorProfileId = mentorProfile ? mentorProfile.id : "none";
@@ -65,11 +66,11 @@ const getUserDashboardStats = async (req, res) => {
         where: { userId }
       }),
       
-      // Chat sessions this week
+      // Chat sessions active this week
       prisma.careerSession.count({
         where: {
           userId,
-          createdAt: { gte: weekAgo }
+          updatedAt: { gte: weekAgo }
         }
       }),
       
@@ -78,11 +79,14 @@ const getUserDashboardStats = async (req, res) => {
         where: { userId }
       }),
       
-      // Quizzes taken this week
+      // Quizzes completed or active this week
       prisma.quizSession.count({
         where: {
           userId,
-          createdAt: { gte: weekAgo }
+          OR: [
+            { completedAt: { gte: weekAgo } },
+            { createdAt: { gte: weekAgo } }
+          ]
         }
       }),
       
@@ -234,56 +238,62 @@ function calculateProgressScore(data) {
 }
 
 /**
- * Get weekly activity data for the last 7 days
+ * Get weekly activity data for the last 7 days (accurate daily bucketing)
  */
 async function getWeeklyActivity(userId) {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const today = new Date();
+  const windowStart = new Date(today);
+  windowStart.setDate(windowStart.getDate() - (DAYS_IN_WEEK - 1));
+  windowStart.setHours(0, 0, 0, 0);
+
+  const [chatSessions, quizSessions] = await Promise.all([
+    prisma.careerSession.findMany({
+      where: {
+        userId,
+        updatedAt: { gte: windowStart }
+      },
+      select: { updatedAt: true, createdAt: true }
+    }),
+    prisma.quizSession.findMany({
+      where: {
+        userId,
+        OR: [
+          { completedAt: { gte: windowStart } },
+          { createdAt: { gte: windowStart } }
+        ]
+      },
+      select: { completedAt: true, createdAt: true }
+    })
+  ]);
+
+  const toDateKey = (d) => {
+    const dt = new Date(d);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  };
+
+  const sessionCounts = new Map();
+  for (const s of chatSessions) {
+    const key = toDateKey(s.updatedAt || s.createdAt);
+    sessionCounts.set(key, (sessionCounts.get(key) || 0) + 1);
+  }
+
+  const quizCounts = new Map();
+  for (const q of quizSessions) {
+    const key = toDateKey(q.completedAt || q.createdAt);
+    quizCounts.set(key, (quizCounts.get(key) || 0) + 1);
+  }
+
   const activityData = [];
-
-  // Calculate which day of week today is (0 = Sunday, 1 = Monday, etc.)
-  const todayDayOfWeek = today.getDay();
-  
-  // Adjust to make Monday = 0
-  const adjustedToday = todayDayOfWeek === 0 ? 6 : todayDayOfWeek - 1;
-
   for (let i = 0; i < DAYS_IN_WEEK; i++) {
-    const dayIndex = (adjustedToday - (DAYS_IN_WEEK - 1 - i) + DAYS_IN_WEEK) % DAYS_IN_WEEK;
-    const date = new Date(today);
-    date.setDate(date.getDate() - (DAYS_IN_WEEK - 1 - i));
-    
-    const startOfDay = new Date(date);
-    startOfDay.setHours(0, 0, 0, 0);
-    
-    const endOfDay = new Date(date);
-    endOfDay.setHours(23, 59, 59, 999);
-
-    // Get sessions and quizzes for this day
-    const [sessions, quizzes] = await Promise.all([
-      prisma.careerSession.count({
-        where: {
-          userId,
-          createdAt: {
-            gte: startOfDay,
-            lte: endOfDay
-          }
-        }
-      }),
-      prisma.quizSession.count({
-        where: {
-          userId,
-          createdAt: {
-            gte: startOfDay,
-            lte: endOfDay
-          }
-        }
-      })
-    ]);
+    const date = new Date(windowStart);
+    date.setDate(windowStart.getDate() + i);
+    const key = toDateKey(date);
 
     activityData.push({
-      name: days[dayIndex],
-      sessions,
-      quizzes
+      name: days[date.getDay()],
+      sessions: sessionCounts.get(key) || 0,
+      quizzes: quizCounts.get(key) || 0
     });
   }
 

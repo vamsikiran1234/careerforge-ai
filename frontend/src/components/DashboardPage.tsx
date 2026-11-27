@@ -388,20 +388,23 @@ export const DashboardPage: React.FC = () => {
                       stroke="#9CA3AF"
                     />
                     <YAxis 
+                      allowDecimals={false}
                       className="text-xs"
                       stroke="#9CA3AF"
                     />
                     <Tooltip 
                       contentStyle={{
-                        backgroundColor: 'white',
-                        border: '1px solid #E5E7EB',
+                        backgroundColor: '#1F2937',
+                        border: '1px solid #374151',
                         borderRadius: '8px',
-                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                        color: '#F9FAFB',
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.25)'
                       }}
                     />
                     <Line 
                       type="monotone" 
                       dataKey="sessions" 
+                      name="Chat Sessions"
                       stroke="#3B82F6" 
                       strokeWidth={3}
                       dot={{ fill: '#3B82F6', r: 4 }}
@@ -410,6 +413,7 @@ export const DashboardPage: React.FC = () => {
                     <Line 
                       type="monotone" 
                       dataKey="quizzes" 
+                      name="Quizzes"
                       stroke="#10B981" 
                       strokeWidth={3}
                       dot={{ fill: '#10B981', r: 4 }}
