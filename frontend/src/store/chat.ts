@@ -221,7 +221,10 @@ export const useChatStore = create<ChatState>()(
           }
 
           // Send message to backend
-          const requestBody: any = { message };
+          const requestBody: any = {
+            message,
+            currentPage: typeof window !== 'undefined' ? window.location.pathname : '/app/dashboard',
+          };
           if (sessionIdToSend) {
             requestBody.sessionId = sessionIdToSend;
           }

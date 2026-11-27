@@ -28,11 +28,13 @@ async function seedDemoCandidate() {
 
   console.log(`✅ Demo User Profile updated: ${demoUser.name} (${demoUser.email})`);
 
-  // 2. Clean up existing old demo data
+  // 2. Clean up existing old/duplicate demo data
   await prisma.careerSession.deleteMany({ where: { userId: demoUser.id } });
   await prisma.quizSession.deleteMany({ where: { userId: demoUser.id } });
   await prisma.careerGoal.deleteMany({ where: { userId: demoUser.id } });
-  console.log('🧹 Cleaned up old chat sessions, quiz sessions, and career goals.');
+  await prisma.mentorSession.deleteMany({ where: { studentId: demoUser.id } });
+  await prisma.notification.deleteMany({ where: { userId: demoUser.id } });
+  console.log('🧹 Cleaned up old chat sessions, quiz sessions, career goals, mentor sessions, and notifications.');
 
   // 3. Create 4 High-Impact Technical Chat Sessions
   const now = Date.now();
@@ -40,8 +42,8 @@ async function seedDemoCandidate() {
   const chatSessions = [
     {
       title: 'Production RAG & Vector Database Architecture',
-      createdAt: new Date(now - 3 * 24 * 3600 * 1000),
-      updatedAt: new Date(now - 3 * 24 * 3600 * 1000 + 45 * 60 * 1000),
+      createdAt: new Date(now - 11 * 24 * 3600 * 1000),
+      updatedAt: new Date(now - 11 * 24 * 3600 * 1000 + 45 * 60 * 1000),
       messages: [
         {
           id: 'rag-msg-1',
@@ -120,8 +122,8 @@ To ensure the system never regresses as new documents or prompt changes are intr
     },
     {
       title: 'Full-Stack System Design: Event-Driven Architecture with Node & Redis',
-      createdAt: new Date(now - 2 * 24 * 3600 * 1000),
-      updatedAt: new Date(now - 2 * 24 * 3600 * 1000 + 30 * 60 * 1000),
+      createdAt: new Date(now - 9 * 24 * 3600 * 1000),
+      updatedAt: new Date(now - 9 * 24 * 3600 * 1000 + 30 * 60 * 1000),
       messages: [
         {
           id: 'arch-msg-1',
@@ -287,21 +289,23 @@ CMD ["node", "dist/server.js"]
     {
       currentStage: 'COMPLETED',
       score: 96.0,
-      completedAt: new Date(now - 4 * 24 * 3600 * 1000),
-      createdAt: new Date(now - 4 * 24 * 3600 * 1000 - 30 * 60 * 1000),
-      updatedAt: new Date(now - 4 * 24 * 3600 * 1000),
+      completedAt: new Date(now - 10 * 24 * 3600 * 1000),
+      createdAt: new Date(now - 10 * 24 * 3600 * 1000 - 30 * 60 * 1000),
+      updatedAt: new Date(now - 10 * 24 * 3600 * 1000),
       answers: JSON.stringify({
-        track: 'FULL_STACK',
-        level: 'ADVANCED',
-        typescript: 'EXPERT',
-        backend: 'NODE_POSTGRES',
-        architecture: 'MICROSERVICES'
+        SKILLS_ASSESSMENT: ['TypeScript & React 19', 'Node.js & PostgreSQL', 'System Design', 'Docker', 'REST & WebSockets'],
+        EXPERIENCE_LEVEL: ['3+ years production full-stack'],
       }),
       results: JSON.stringify({
         careerPath: 'Senior Full-Stack Engineer',
         percentile: 98,
-        strengths: ['TypeScript Architecture', 'PostgreSQL Query Optimization', 'React 19 & State Patterns', 'REST & WebSocket APIs'],
-        recommendations: 'Exceptional readiness for senior software engineering and full-stack architecture roles.'
+        topCareers: [
+          { title: 'Senior Full-Stack Engineer', matchScore: 96, description: 'End-to-end architecture across React, TypeScript, Node.js, and PostgreSQL.' },
+          { title: 'Distributed Systems Engineer', matchScore: 90, description: 'High-throughput APIs, Redis caching, and event-driven pipelines.' },
+        ],
+        skillsToFocus: ['System Design', 'Distributed Caching', 'Cloud CI/CD'],
+        marketInsights: { demand: 'Very High', salaryRange: '$125k - $165k' },
+        nextSteps: ['Complete System Design Capstone', 'Schedule mock interview with a mentor'],
       }),
       questions: [
         {
@@ -325,20 +329,22 @@ CMD ["node", "dist/server.js"]
     {
       currentStage: 'COMPLETED',
       score: 94.0,
-      completedAt: new Date(now - 2 * 24 * 3600 * 1000),
-      createdAt: new Date(now - 2 * 24 * 3600 * 1000 - 25 * 60 * 1000),
-      updatedAt: new Date(now - 2 * 24 * 3600 * 1000),
+      completedAt: new Date(now - 4 * 24 * 3600 * 1000),
+      createdAt: new Date(now - 4 * 24 * 3600 * 1000 - 25 * 60 * 1000),
+      updatedAt: new Date(now - 4 * 24 * 3600 * 1000),
       answers: JSON.stringify({
-        track: 'AI_ML',
-        ragExperience: 'ADVANCED',
-        embeddings: 'DENSE_SPARSE_HYBRID',
-        evaluation: 'RAGAS_FRAMEWORK'
+        SKILLS_ASSESSMENT: ['Python & FastAPI', 'PyTorch', 'Hybrid RAG Search', 'Cross-Encoder Reranking'],
       }),
       results: JSON.stringify({
-        careerPath: 'AI Engineer / LLM Systems Developer',
+        careerPath: 'Applied AI Engineer',
         percentile: 96,
-        strengths: ['RAG Pipeline Engineering', 'Vector Database Indexing', 'Cross-Encoder Reranking', 'Hallucination Mitigation'],
-        recommendations: 'Highly qualified for Applied AI and Enterprise RAG development roles.'
+        topCareers: [
+          { title: 'Applied AI Engineer', matchScore: 95, description: 'Building production RAG systems, LLM orchestration, and evaluation pipelines.' },
+          { title: 'MLOps Platform Engineer', matchScore: 88, description: 'Serving quantized models with vLLM, FastAPI, and Kubernetes.' },
+        ],
+        skillsToFocus: ['Production RAG', 'Ragas Evaluation', 'LLMOps'],
+        marketInsights: { demand: 'Extremely High', salaryRange: '$135k - $180k' },
+        nextSteps: ['Benchmark retrieval pipeline with Ragas', 'Deploy containerized inference API'],
       }),
       questions: [
         {
@@ -492,7 +498,7 @@ CMD ["node", "dist/server.js"]
       category: 'CERTIFICATION',
       targetDate: new Date(now + 30 * 24 * 3600 * 1000),
       status: 'IN_PROGRESS',
-      progress: 80,
+      progress: 60,
       priority: 'HIGH',
       order: 5
     },
@@ -502,7 +508,7 @@ CMD ["node", "dist/server.js"]
       category: 'SKILL_DEVELOPMENT',
       targetDate: new Date(now + 60 * 24 * 3600 * 1000),
       status: 'IN_PROGRESS',
-      progress: 75,
+      progress: 50,
       priority: 'MEDIUM',
       order: 6
     }
@@ -525,6 +531,196 @@ CMD ["node", "dist/server.js"]
     });
   }
   console.log('✅ Seeded Active Career Goal (85% progress) with 6 professional milestones.');
+
+  // 6. Seed 5 distinct Skill Gaps for the demo Career Goal
+  const demoSkills = [
+    {
+      skillName: 'TypeScript & React 19 Architecture',
+      category: 'TECHNICAL',
+      currentLevel: 8,
+      targetLevel: 9,
+      gap: 1,
+      priority: 'HIGH',
+      estimatedWeeks: 2,
+      progress: 89,
+      status: 'LEARNING',
+      learningStrategy: JSON.stringify({ approach: 'Optimize bundle splitting, concurrent rendering, and strict type-safe state flows.' }),
+    },
+    {
+      skillName: 'Production RAG & Vector Search',
+      category: 'TECHNICAL',
+      currentLevel: 8,
+      targetLevel: 9,
+      gap: 1,
+      priority: 'HIGH',
+      estimatedWeeks: 3,
+      progress: 89,
+      status: 'LEARNING',
+      learningStrategy: JSON.stringify({ approach: 'Benchmark hybrid BM25 + dense retrieval with Ragas faithfulness metrics.' }),
+    },
+    {
+      skillName: 'PostgreSQL & Prisma Query Optimization',
+      category: 'TECHNICAL',
+      currentLevel: 7,
+      targetLevel: 9,
+      gap: 2,
+      priority: 'HIGH',
+      estimatedWeeks: 3,
+      progress: 78,
+      status: 'LEARNING',
+      learningStrategy: JSON.stringify({ approach: 'Master EXPLAIN ANALYZE, composite B-Tree indexes, and keyset pagination.' }),
+    },
+    {
+      skillName: 'Docker, Redis & Cloud CI/CD',
+      category: 'TECHNICAL',
+      currentLevel: 6,
+      targetLevel: 8,
+      gap: 2,
+      priority: 'MEDIUM',
+      estimatedWeeks: 3,
+      progress: 75,
+      status: 'LEARNING',
+      learningStrategy: JSON.stringify({ approach: 'Build multi-stage Dockerfiles, Redis caching layers, and GitHub Actions deployment workflows.' }),
+    },
+    {
+      skillName: 'Distributed System Design & Leadership',
+      category: 'DOMAIN_KNOWLEDGE',
+      currentLevel: 6,
+      targetLevel: 8,
+      gap: 2,
+      priority: 'MEDIUM',
+      estimatedWeeks: 4,
+      progress: 75,
+      status: 'LEARNING',
+      learningStrategy: JSON.stringify({ approach: 'Practice designing event-driven architectures, idempotency, and technical trade-off docs.' }),
+    },
+  ];
+
+  for (const s of demoSkills) {
+    await prisma.skillGap.create({
+      data: {
+        goalId: careerGoal.id,
+        ...s,
+        lastPracticed: new Date(now - 2 * 24 * 3600 * 1000),
+      },
+    });
+  }
+  console.log('✅ Seeded 5 distinct Skill Gaps for the demo Career Goal.');
+
+  // 7. Seed 5 distinct modern Learning Resources
+  const demoResources = [
+    {
+      title: 'DeepLearning.AI Short Courses (RAG, AI Agents & LLMs)',
+      type: 'COURSE',
+      url: 'https://www.deeplearning.ai/short-courses/',
+      platform: 'DeepLearning.AI',
+      duration: 'Self-paced',
+      cost: 0,
+      difficulty: 'INTERMEDIATE',
+      rating: 4.9,
+      relevanceScore: 0.99,
+      status: 'IN_PROGRESS',
+      aiRecommended: true,
+    },
+    {
+      title: 'Total TypeScript Essentials & Type-Level Programming',
+      type: 'COURSE',
+      url: 'https://www.totaltypescript.com/tutorials',
+      platform: 'Total TypeScript',
+      duration: '3 weeks',
+      cost: 0,
+      difficulty: 'INTERMEDIATE',
+      rating: 4.9,
+      relevanceScore: 0.97,
+      status: 'COMPLETED',
+      completedAt: new Date(now - 12 * 24 * 3600 * 1000),
+      aiRecommended: true,
+    },
+    {
+      title: 'Use The Index, Luke! (SQL Indexing & Performance)',
+      type: 'BOOK',
+      url: 'https://use-the-index-luke.com/',
+      platform: 'Use The Index, Luke',
+      duration: '2 weeks',
+      cost: 0,
+      difficulty: 'INTERMEDIATE',
+      rating: 4.9,
+      relevanceScore: 0.96,
+      status: 'IN_PROGRESS',
+      aiRecommended: true,
+    },
+    {
+      title: 'ByteByteGo System Design Visual Guides',
+      type: 'ARTICLE',
+      url: 'https://bytebytego.com/guides/',
+      platform: 'ByteByteGo',
+      duration: '4 weeks',
+      cost: 0,
+      difficulty: 'INTERMEDIATE',
+      rating: 4.9,
+      relevanceScore: 0.96,
+      status: 'IN_PROGRESS',
+      aiRecommended: true,
+    },
+    {
+      title: 'Docker Official Production Containers & Compose Guide',
+      type: 'COURSE',
+      url: 'https://docs.docker.com/get-started/',
+      platform: 'Docker Docs',
+      duration: '2 weeks',
+      cost: 0,
+      difficulty: 'BEGINNER',
+      rating: 4.9,
+      relevanceScore: 0.94,
+      status: 'NOT_STARTED',
+      aiRecommended: true,
+    },
+  ];
+
+  for (const r of demoResources) {
+    await prisma.learningResource.create({
+      data: {
+        goalId: careerGoal.id,
+        ...r,
+      },
+    });
+  }
+  console.log('✅ Seeded 5 distinct modern Learning Resources.');
+
+  // 8. Seed clean, typo-free Mentor Sessions if an accepted mentor connection exists
+  const acceptedConn = await prisma.mentorConnection.findFirst({
+    where: { studentId: demoUser.id, status: 'ACCEPTED' },
+  });
+  if (acceptedConn) {
+    await prisma.mentorSession.createMany({
+      data: [
+        {
+          mentorId: acceptedConn.mentorId,
+          studentId: demoUser.id,
+          title: 'Resume & Portfolio Architecture Review',
+          description: 'Deep-dive review of full-stack & AI engineering portfolio projects and ATS impact bullets.',
+          sessionType: 'VIDEO',
+          scheduledAt: new Date(now - 8 * 24 * 3600 * 1000),
+          duration: 45,
+          timezone: 'Asia/Kolkata',
+          status: 'COMPLETED',
+          completedAt: new Date(now - 8 * 24 * 3600 * 1000),
+        },
+        {
+          mentorId: acceptedConn.mentorId,
+          studentId: demoUser.id,
+          title: 'System Design & Full-Stack Mock Interview',
+          description: 'Mock system design round covering distributed caching, rate limiting, and RAG scaling.',
+          sessionType: 'VIDEO',
+          scheduledAt: new Date(now + 3 * 24 * 3600 * 1000),
+          duration: 60,
+          timezone: 'Asia/Kolkata',
+          status: 'SCHEDULED',
+        },
+      ],
+    });
+    console.log('✅ Seeded 2 clean, non-duplicate Mentor Sessions.');
+  }
 
   console.log('\n🎉 Demo account is now 100% recruiter-ready, showcasing top-tier technical depth!');
 }

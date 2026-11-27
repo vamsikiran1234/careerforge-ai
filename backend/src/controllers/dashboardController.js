@@ -151,8 +151,8 @@ const getUserDashboardStats = async (req, res) => {
       completedQuizzes
     });
 
-    // Get weekly activity data (last 7 days)
-    const activityData = await getWeeklyActivity(userId);
+    // Get weekly activity data (This Week = last 7 days, Last Week = 7 days before that)
+    const { thisWeek: activityData, lastWeek: lastWeekActivityData } = await getWeeklyActivity(userId);
 
     // Extract skills and career interests from quiz results
     const { skillsData, careerInterests } = parseQuizResults(userQuizResults);
@@ -183,6 +183,7 @@ const getUserDashboardStats = async (req, res) => {
           progressScore: Math.round(progressScore)
         },
         weeklyActivity: activityData,
+        lastWeekActivity: lastWeekActivityData,
         skills: skillsData,
         careerInterests,
         achievements
@@ -238,20 +239,69 @@ function calculateProgressScore(data) {
 }
 
 /**
- * Get weekly activity data for the last 7 days (accurate daily bucketing)
+ * Helper to bucket chat and quiz activity for a 7-day window starting at `startDate`
+ */
+function bucketWindowActivity(chatSessions, quizSessions, startDate, days) {
+  const toDateKey = (d) => {
+    const dt = new Date(d);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  };
+
+  const windowEnd = new Date(startDate);
+  windowEnd.setDate(windowEnd.getDate() + DAYS_IN_WEEK);
+
+  const sessionCounts = new Map();
+  for (const s of chatSessions) {
+    const ts = new Date(s.updatedAt || s.createdAt);
+    if (ts >= startDate && ts < windowEnd) {
+      const key = toDateKey(ts);
+      sessionCounts.set(key, (sessionCounts.get(key) || 0) + 1);
+    }
+  }
+
+  const quizCounts = new Map();
+  for (const q of quizSessions) {
+    const ts = new Date(q.completedAt || q.createdAt);
+    if (ts >= startDate && ts < windowEnd) {
+      const key = toDateKey(ts);
+      quizCounts.set(key, (quizCounts.get(key) || 0) + 1);
+    }
+  }
+
+  const result = [];
+  for (let i = 0; i < DAYS_IN_WEEK; i++) {
+    const date = new Date(startDate);
+    date.setDate(startDate.getDate() + i);
+    const key = toDateKey(date);
+    result.push({
+      name: days[date.getDay()],
+      date: key,
+      sessions: sessionCounts.get(key) || 0,
+      quizzes: quizCounts.get(key) || 0,
+    });
+  }
+  return result;
+}
+
+/**
+ * Get weekly activity data for both This Week (last 7 days) and Last Week (days -13 to -7)
  */
 async function getWeeklyActivity(userId) {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const today = new Date();
-  const windowStart = new Date(today);
-  windowStart.setDate(windowStart.getDate() - (DAYS_IN_WEEK - 1));
-  windowStart.setHours(0, 0, 0, 0);
+
+  const thisWeekStart = new Date(today);
+  thisWeekStart.setDate(thisWeekStart.getDate() - (DAYS_IN_WEEK - 1));
+  thisWeekStart.setHours(0, 0, 0, 0);
+
+  const lastWeekStart = new Date(thisWeekStart);
+  lastWeekStart.setDate(lastWeekStart.getDate() - DAYS_IN_WEEK);
 
   const [chatSessions, quizSessions] = await Promise.all([
     prisma.careerSession.findMany({
       where: {
         userId,
-        updatedAt: { gte: windowStart }
+        updatedAt: { gte: lastWeekStart }
       },
       select: { updatedAt: true, createdAt: true }
     }),
@@ -259,45 +309,18 @@ async function getWeeklyActivity(userId) {
       where: {
         userId,
         OR: [
-          { completedAt: { gte: windowStart } },
-          { createdAt: { gte: windowStart } }
+          { completedAt: { gte: lastWeekStart } },
+          { createdAt: { gte: lastWeekStart } }
         ]
       },
       select: { completedAt: true, createdAt: true }
     })
   ]);
 
-  const toDateKey = (d) => {
-    const dt = new Date(d);
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  return {
+    thisWeek: bucketWindowActivity(chatSessions, quizSessions, thisWeekStart, days),
+    lastWeek: bucketWindowActivity(chatSessions, quizSessions, lastWeekStart, days),
   };
-
-  const sessionCounts = new Map();
-  for (const s of chatSessions) {
-    const key = toDateKey(s.updatedAt || s.createdAt);
-    sessionCounts.set(key, (sessionCounts.get(key) || 0) + 1);
-  }
-
-  const quizCounts = new Map();
-  for (const q of quizSessions) {
-    const key = toDateKey(q.completedAt || q.createdAt);
-    quizCounts.set(key, (quizCounts.get(key) || 0) + 1);
-  }
-
-  const activityData = [];
-  for (let i = 0; i < DAYS_IN_WEEK; i++) {
-    const date = new Date(windowStart);
-    date.setDate(windowStart.getDate() + i);
-    const key = toDateKey(date);
-
-    activityData.push({
-      name: days[date.getDay()],
-      sessions: sessionCounts.get(key) || 0,
-      quizzes: quizCounts.get(key) || 0
-    });
-  }
-
-  return activityData;
 }
 
 /**

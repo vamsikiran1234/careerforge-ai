@@ -36,6 +36,13 @@ interface DashboardStats {
   };
   weeklyActivity: Array<{
     name: string;
+    date?: string;
+    sessions: number;
+    quizzes: number;
+  }>;
+  lastWeekActivity?: Array<{
+    name: string;
+    date?: string;
     sessions: number;
     quizzes: number;
   }>;
@@ -57,6 +64,7 @@ export const DashboardPage: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activityPeriod, setActivityPeriod] = useState<'thisWeek' | 'lastWeek'>('thisWeek');
 
   // Fetch dashboard stats on component mount
   useEffect(() => {
@@ -108,6 +116,15 @@ export const DashboardPage: React.FC = () => {
       progressScore: 0
     },
     weeklyActivity: [
+      { name: 'Mon', sessions: 0, quizzes: 0 },
+      { name: 'Tue', sessions: 0, quizzes: 0 },
+      { name: 'Wed', sessions: 0, quizzes: 0 },
+      { name: 'Thu', sessions: 0, quizzes: 0 },
+      { name: 'Fri', sessions: 0, quizzes: 0 },
+      { name: 'Sat', sessions: 0, quizzes: 0 },
+      { name: 'Sun', sessions: 0, quizzes: 0 },
+    ],
+    lastWeekActivity: [
       { name: 'Mon', sessions: 0, quizzes: 0 },
       { name: 'Tue', sessions: 0, quizzes: 0 },
       { name: 'Wed', sessions: 0, quizzes: 0 },
@@ -375,12 +392,50 @@ export const DashboardPage: React.FC = () => {
           >
             <Card className="h-full">
               <CardHeader>
-                <CardTitle>Weekly Activity</CardTitle>
-                <CardDescription>Your chat sessions and quiz completions</CardDescription>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Weekly Activity</CardTitle>
+                    <CardDescription>
+                      {activityPeriod === 'thisWeek'
+                        ? 'Your chat sessions & quizzes (last 7 days)'
+                        : 'Your chat sessions & quizzes (previous week)'}
+                    </CardDescription>
+                  </div>
+                  <div className="inline-flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5 border border-gray-200 dark:border-gray-700">
+                    <button
+                      type="button"
+                      onClick={() => setActivityPeriod('thisWeek')}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                        activityPeriod === 'thisWeek'
+                          ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
+                          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                      }`}
+                    >
+                      This Week
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActivityPeriod('lastWeek')}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                        activityPeriod === 'lastWeek'
+                          ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs'
+                          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                      }`}
+                    >
+                      Last Week
+                    </button>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={200}>
-                  <LineChart data={currentData.weeklyActivity}>
+                  <LineChart
+                    data={
+                      activityPeriod === 'lastWeek'
+                        ? currentData.lastWeekActivity || currentData.weeklyActivity.map((d) => ({ ...d, sessions: 0, quizzes: 0 }))
+                        : currentData.weeklyActivity
+                    }
+                  >
                     <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-gray-700" />
                     <XAxis 
                       dataKey="name" 

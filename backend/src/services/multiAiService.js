@@ -366,8 +366,34 @@ You are the native AI assistant embedded directly inside the CareerForge AI plat
  */
 const chatWithAI = async (userMessage, messageHistory = [], options = {}) => {
   const {
-    systemPrompt = DEFAULT_CAREER_SYSTEM_PROMPT
+    systemPrompt = DEFAULT_CAREER_SYSTEM_PROMPT,
+    platformContext = null,
+    userName = '',
+    currentPage = ''
   } = options;
+
+  let enrichedSystemPrompt = systemPrompt;
+  if (platformContext || currentPage || userName) {
+    const ctxLines = [];
+    if (userName) ctxLines.push(`- User Name: ${userName}`);
+    if (currentPage) ctxLines.push(`- Current App Page: ${currentPage}`);
+    if (platformContext?.activeGoal) {
+      const g = platformContext.activeGoal;
+      ctxLines.push(`- Active Career Goal: ${g.currentRole} -> ${g.targetRole} (${g.progress}% progress)`);
+      if (g.skillGaps?.length) {
+        ctxLines.push(`- Top Skill Gaps: ${g.skillGaps.map(s => `${s.skillName} (${s.currentLevel}/${s.targetLevel})`).join(', ')}`);
+      }
+    }
+    if (platformContext?.latestQuizScore != null) {
+      ctxLines.push(`- Latest Quiz Score: ${platformContext.latestQuizScore}%`);
+    }
+    if (typeof platformContext?.upcomingSessionsCount === 'number') {
+      ctxLines.push(`- Upcoming Mentor Sessions: ${platformContext.upcomingSessionsCount}`);
+    }
+    if (ctxLines.length > 0) {
+      enrichedSystemPrompt += `\n\nLive User Context inside CareerForge AI:\n${ctxLines.join('\n')}`;
+    }
+  }
   
   try {
     // Get all available models sorted by priority
@@ -411,19 +437,19 @@ const chatWithAI = async (userMessage, messageHistory = [], options = {}) => {
         let response;
         switch (selectedModel.provider) {
           case 'openai':
-            response = await makeOpenAIRequest(selectedModel.id, messages, systemPrompt);
+            response = await makeOpenAIRequest(selectedModel.id, messages, enrichedSystemPrompt);
             break;
           case 'omniroute':
-            response = await makeOmniRouteRequest(selectedModel.id, messages, systemPrompt);
+            response = await makeOmniRouteRequest(selectedModel.id, messages, enrichedSystemPrompt);
             break;
           case 'groq':
-            response = await makeGroqRequest(selectedModel.id, messages, systemPrompt);
+            response = await makeGroqRequest(selectedModel.id, messages, enrichedSystemPrompt);
             break;
           case 'gemini':
-            response = await makeGeminiRequest(selectedModel.id, messages, systemPrompt);
+            response = await makeGeminiRequest(selectedModel.id, messages, enrichedSystemPrompt);
             break;
           case 'openrouter':
-            response = await makeOpenRouterRequest(selectedModel.id, messages, systemPrompt);
+            response = await makeOpenRouterRequest(selectedModel.id, messages, enrichedSystemPrompt);
             break;
           default:
             throw new Error(`Unsupported provider: ${selectedModel.provider}`);

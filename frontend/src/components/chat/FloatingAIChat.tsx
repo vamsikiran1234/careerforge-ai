@@ -1,17 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Sparkles, 
-  Send, 
-  Plus, 
-  ChevronDown, 
-  Maximize2, 
-  Minimize2, 
-  Bot, 
-  Copy, 
-  Check, 
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  Sparkles,
+  Send,
+  Minimize2,
+  Maximize2,
+  Plus,
+  User,
+  Bot,
+  Copy,
+  Check,
   ArrowRight,
   History,
-  MessageSquare
+  MessageSquare,
+  Compass,
+  Target,
+  BookOpen,
+  Users,
+  Calendar,
+  LayoutDashboard,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { useChatStore } from '@/store/chat';
@@ -19,32 +26,135 @@ import { useAuthStore } from '@/store/auth';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { cn } from '@/utils';
 
-const SUGGESTED_PROMPTS = [
+interface ContextConfig {
+  badge: string;
+  subtitle: string;
+  prompts: Array<{ icon: string; label: string; prompt: string }>;
+}
+
+const CONTEXT_BY_ROUTE: Array<{ match: RegExp; config: ContextConfig }> = [
   {
-    icon: '✨',
-    label: 'About CareerForge AI',
-    prompt: 'What is CareerForge AI and how do I use its features like mentorship, career quizzes, and trajectory?'
+    match: /^\/app\/career/,
+    config: {
+      badge: 'Career Trajectory Copilot',
+      subtitle: 'Tailored to your active goal, milestones & skill gaps',
+      prompts: [
+        {
+          icon: '🧭',
+          label: 'Analyze My Progress',
+          prompt: 'Review my progress, priority skill gaps, and tell me what I should focus on next.',
+        },
+        {
+          icon: '☕',
+          label: 'Java Full-Stack Projects',
+          prompt: 'I want project ideas on Java Full Stack with Spring Boot and React that have less implementation complexity but high real-world impact.',
+        },
+        {
+          icon: '📅',
+          label: '30-Day Execution Plan',
+          prompt: 'Break my current target role down into an actionable 30-day sprint plan with weekly deliverables.',
+        },
+        {
+          icon: '✨',
+          label: 'About CareerForge AI',
+          prompt: 'What is CareerForge AI and how do I use its features?',
+        },
+      ],
+    },
   },
   {
-    icon: '☕',
-    label: 'Java Full-Stack Projects',
-    prompt: 'I want project ideas on Java Full Stack with Spring Boot and React that have less implementation complexity but high real-world impact to solve real problems.'
+    match: /^\/app\/mentors|^\/app\/sessions|^\/app\/messages/,
+    config: {
+      badge: 'Mentorship & Interview Copilot',
+      subtitle: 'Get ready for 1-on-1 sessions, mock interviews & critiques',
+      prompts: [
+        {
+          icon: '🤝',
+          label: 'How to Book a Mentor',
+          prompt: 'How do I find and book a 1-on-1 session with a mentor on CareerForge AI?',
+        },
+        {
+          icon: '🎯',
+          label: 'Mock Interview Prep',
+          prompt: 'What are the most critical system design and algorithm topics to prepare for my upcoming mentor mock interview?',
+        },
+        {
+          icon: '📝',
+          label: 'Questions for My Mentor',
+          prompt: 'Suggest 5 high-impact questions I should ask my mentor during a portfolio and architecture review.',
+        },
+        {
+          icon: '🎓',
+          label: 'Become a Mentor',
+          prompt: 'How do I apply to become a mentor on CareerForge AI?',
+        },
+      ],
+    },
   },
   {
-    icon: '🚀',
-    label: 'AI Engineer Roadmap',
-    prompt: 'Can you give me a comprehensive 5-phase career roadmap to become an AI Engineer as a fresher?'
+    match: /^\/app\/quiz/,
+    config: {
+      badge: 'Assessment & Readiness Copilot',
+      subtitle: 'Turn your quiz diagnostics into a focused study plan',
+      prompts: [
+        {
+          icon: '🧠',
+          label: 'How Quiz Works',
+          prompt: 'How does the 5-stage adaptive Career Quiz work and how are results calculated?',
+        },
+        {
+          icon: '🧭',
+          label: 'My Next Best Action',
+          prompt: 'Review my progress and latest quiz score, and tell me what I should focus on next.',
+        },
+        {
+          icon: '🚀',
+          label: 'AI Engineer Roadmap',
+          prompt: 'Can you give me a comprehensive 5-phase career roadmap to become an AI Engineer as a fresher?',
+        },
+        {
+          icon: '⚡',
+          label: 'Production RAG Architecture',
+          prompt: 'Explain the 5-stage production RAG architecture with vector databases, hybrid search, and cross-encoder reranking.',
+        },
+      ],
+    },
   },
-  {
-    icon: '⚡',
-    label: 'Production RAG Architecture',
-    prompt: 'Explain the 5-stage production RAG architecture with vector databases, hybrid search (BM25 + Dense), and cross-encoder reranking.'
-  },
-  {
-    icon: '🎯',
-    label: 'Technical Interview Prep',
-    prompt: 'What are the most critical system design and algorithm topics to prepare for technical interviews?'
-  }
+];
+
+const DEFAULT_CONTEXT: ContextConfig = {
+  badge: 'CareerForge AI Copilot',
+  subtitle: 'Context-aware career strategist, code mentor & platform guide',
+  prompts: [
+    {
+      icon: '🧭',
+      label: 'My Progress & Next Steps',
+      prompt: 'Review my progress, skill gaps, and tell me what I should focus on next.',
+    },
+    {
+      icon: '✨',
+      label: 'About CareerForge AI',
+      prompt: 'What is CareerForge AI and how do I use its features like mentorship, career quizzes, and trajectory?',
+    },
+    {
+      icon: '☕',
+      label: 'Java Full-Stack Projects',
+      prompt: 'I want project ideas on Java Full Stack with Spring Boot and React that have less implementation complexity but high real-world impact.',
+    },
+    {
+      icon: '🚀',
+      label: 'AI Engineer Roadmap',
+      prompt: 'Can you give me a comprehensive 5-phase career roadmap to become an AI Engineer as a fresher?',
+    },
+  ],
+};
+
+const QUICK_ROUTES = [
+  { label: 'Dashboard', path: '/app/dashboard', icon: LayoutDashboard },
+  { label: 'Quiz', path: '/app/quiz', icon: BookOpen },
+  { label: 'Trajectory', path: '/app/career', icon: Target },
+  { label: 'Mentors', path: '/app/mentors', icon: Users },
+  { label: 'Sessions', path: '/app/sessions', icon: Calendar },
 ];
 
 export const FloatingAIChat: React.FC = () => {
@@ -56,22 +166,30 @@ export const FloatingAIChat: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const routeContext = useMemo(() => {
+    const found = CONTEXT_BY_ROUTE.find((entry) => entry.match.test(location.pathname));
+    return found ? found.config : DEFAULT_CONTEXT;
+  }, [location.pathname]);
+
   const { user } = useAuthStore();
-  const { 
-    currentSession, 
+  const {
+    currentSession,
     sessions,
-    isLoading, 
-    isTyping, 
-    sendMessage, 
-    createNewSession, 
+    isLoading,
+    isTyping,
+    sendMessage,
+    createNewSession,
     loadSessions,
-    loadSession
+    loadSession,
   } = useChatStore();
 
   // Listen for custom trigger events from top navbar or anywhere in the app
   useEffect(() => {
     const handleOpenChat = () => setIsOpen(true);
-    const handleToggleChat = () => setIsOpen(prev => !prev);
+    const handleToggleChat = () => setIsOpen((prev) => !prev);
 
     window.addEventListener('open-ai-chat', handleOpenChat);
     window.addEventListener('toggle-ai-chat', handleToggleChat);
@@ -107,21 +225,24 @@ export const FloatingAIChat: React.FC = () => {
     }
   }, [currentSession?.messages, isTyping, isOpen]);
 
-  // Auto-resize textarea
+  // Focus textarea when opened
   useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
+    if (isOpen) {
+      setTimeout(() => {
+        textareaRef.current?.focus();
+      }, 150);
     }
-  }, [inputMessage]);
+  }, [isOpen]);
 
-  const handleSend = async (textToSend?: string) => {
-    const message = (textToSend || inputMessage).trim();
-    if (!message || isLoading || isTyping) return;
+  const handleSend = async (text?: string) => {
+    const message = (text || inputMessage).trim();
+    if (!message || isTyping) return;
 
-    setInputMessage('');
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
+    if (!text) {
+      setInputMessage('');
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+      }
     }
 
     try {
@@ -135,6 +256,12 @@ export const FloatingAIChat: React.FC = () => {
     }
   };
 
+  const handleNewChat = async () => {
+    await createNewSession();
+    setShowHistory(false);
+    textareaRef.current?.focus();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -142,75 +269,57 @@ export const FloatingAIChat: React.FC = () => {
     }
   };
 
-  const handleCopy = (content: string, id: string) => {
-    navigator.clipboard.writeText(content);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+  const handleTextareaInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInputMessage(e.target.value);
+    const target = e.target;
+    target.style.height = 'auto';
+    target.style.height = `${Math.min(target.scrollHeight, 120)}px`;
   };
 
-  const handleNewChat = () => {
-    createNewSession();
-    setInputMessage('');
+  const copyToClipboard = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const messages = currentSession?.messages || [];
 
   return (
     <>
-      {/* 1. Floating Action Button (FAB) at Bottom Right */}
-      {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-40 group flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-purple-600 via-indigo-600 to-pink-600 text-white shadow-xl shadow-purple-500/25 hover:shadow-purple-500/40 hover:scale-105 active:scale-95 transition-all duration-200 border border-white/20"
-          title="Chat with CareerForge AI"
-          aria-label="Open AI Assistant"
-        >
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-pink-300"></span>
-          </span>
-          <Sparkles className="w-5 h-5 text-yellow-300 group-hover:rotate-12 transition-transform duration-300" />
-          <span className="text-sm font-semibold tracking-wide pr-1">CareerForge AI</span>
-        </button>
-      )}
-
-      {/* 2. Floating Chat Window / Modal Drawer */}
+      {/* Floating Copilot Drawer */}
       {isOpen && (
         <div
           className={cn(
-            'fixed z-50 flex flex-col bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-2xl transition-all duration-300 overflow-hidden',
+            'fixed z-50 flex flex-col bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-2xl rounded-2xl overflow-hidden transition-all duration-300 ease-out',
             isExpanded
-              ? 'inset-4 md:inset-10 rounded-2xl'
-              : 'bottom-4 right-4 md:bottom-6 md:right-6 w-[calc(100vw-2rem)] md:w-[440px] h-[640px] max-h-[85vh] rounded-2xl'
+              ? 'bottom-20 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[680px] h-[calc(100vh-7rem)] max-h-[800px]'
+              : 'bottom-20 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-[420px] h-[590px] max-h-[calc(100vh-7rem)]'
           )}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 text-white border-b border-purple-600/40 select-none">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-inner">
-                <Bot className="w-5 h-5 text-yellow-300" />
+          <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-950 via-purple-900 to-indigo-950 text-white border-b border-purple-800/50">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center shadow-lg shadow-purple-500/30 flex-shrink-0">
+                <Sparkles className="w-4 h-4 text-white" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold tracking-tight">CareerForge AI</h3>
-                  <span className="flex items-center gap-1 text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Online
-                  </span>
-                </div>
-                <p className="text-[11px] text-purple-200/90 leading-tight">
-                  Senior Technical Career Strategist
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold leading-none flex items-center gap-1.5 truncate">
+                  <span>{routeContext.badge}</span>
+                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" title="Online" />
+                </h3>
+                <p className="text-[11px] text-purple-200/80 mt-0.5 truncate">
+                  {routeContext.subtitle}
                 </p>
               </div>
             </div>
 
             {/* Header Controls */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-shrink-0">
               <button
                 onClick={() => setShowHistory(!showHistory)}
                 className={cn(
-                  "p-1.5 rounded-lg text-purple-200 hover:text-white hover:bg-white/10 transition-colors",
-                  showHistory && "bg-white/20 text-white"
+                  'p-1.5 rounded-lg text-purple-200 hover:text-white hover:bg-white/10 transition-colors',
+                  showHistory && 'bg-white/20 text-white'
                 )}
                 title="View Chat History"
               >
@@ -219,30 +328,31 @@ export const FloatingAIChat: React.FC = () => {
               <button
                 onClick={handleNewChat}
                 className="p-1.5 rounded-lg text-purple-200 hover:text-white hover:bg-white/10 transition-colors"
-                title="Start New Conversation"
+                title="New Conversation"
               >
                 <Plus className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="hidden md:block p-1.5 rounded-lg text-purple-200 hover:text-white hover:bg-white/10 transition-colors"
-                title={isExpanded ? 'Minimize Window' : 'Expand Window'}
+                className="p-1.5 rounded-lg text-purple-200 hover:text-white hover:bg-white/10 transition-colors hidden sm:inline-flex"
+                title={isExpanded ? 'Restore size' : 'Expand'}
               >
                 {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
               <button
                 onClick={() => setIsOpen(false)}
                 className="p-1.5 rounded-lg text-purple-200 hover:text-white hover:bg-white/10 transition-colors"
-                title="Close Chat"
+                title="Minimize"
               >
-                <ChevronDown className="w-5 h-5" />
+                <Minimize2 className="w-4 h-4 sm:hidden" />
+                <span className="hidden sm:inline text-xs font-bold px-1">✕</span>
               </button>
             </div>
           </div>
 
-          {/* Chat History Dropdown / Panel */}
+          {/* Chat History Dropdown */}
           {showHistory && (
-            <div className="bg-purple-950/95 text-white border-b border-purple-800 p-3 max-h-56 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-purple-700">
+            <div className="bg-indigo-950/95 text-white border-b border-purple-800 p-3 max-h-56 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-purple-700">
               <div className="flex items-center justify-between text-[11px] font-semibold text-purple-300 uppercase tracking-wider px-1 mb-1">
                 <span>Recent Conversations ({sessions.length})</span>
                 <button
@@ -267,10 +377,10 @@ export const FloatingAIChat: React.FC = () => {
                       setShowHistory(false);
                     }}
                     className={cn(
-                      "w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate flex items-center gap-2 transition-colors",
+                      'w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate flex items-center gap-2 transition-colors',
                       currentSession?.id === s.id
-                        ? "bg-purple-800 text-white font-medium"
-                        : "text-purple-200 hover:bg-purple-900/60"
+                        ? 'bg-purple-800 text-white font-medium'
+                        : 'text-purple-200 hover:bg-purple-900/60'
                     )}
                   >
                     <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 text-purple-400" />
@@ -281,11 +391,11 @@ export const FloatingAIChat: React.FC = () => {
             </div>
           )}
 
-          {/* Active Session Indicator Bar */}
-          <div className="flex items-center justify-between px-4 py-1.5 bg-purple-50 dark:bg-gray-800/90 border-b border-gray-200/60 dark:border-gray-800 text-[11px] text-gray-600 dark:text-gray-400">
+          {/* Active Session & Quick Navigation Bar */}
+          <div className="flex items-center justify-between px-3.5 py-1.5 bg-purple-50/90 dark:bg-gray-800/90 border-b border-gray-200/70 dark:border-gray-800 text-[11px] text-gray-600 dark:text-gray-400">
             <span className="truncate font-medium flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-              <span className="truncate">{currentSession?.title || 'New Conversation'}</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-purple-500 flex-shrink-0" />
+              <span className="truncate">{currentSession?.title || 'New Copilot Session'}</span>
             </span>
             <button
               onClick={() => setShowHistory(!showHistory)}
@@ -296,156 +406,235 @@ export const FloatingAIChat: React.FC = () => {
           </div>
 
           {/* Messages Container */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-gray-50/50 dark:bg-gray-900/60 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-700">
+          <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-gray-50/60 dark:bg-gray-900/70 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-700">
             {messages.length === 0 ? (
-              <div className="h-full flex flex-col justify-center items-center text-center px-2 py-6">
-                <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-3">
-                  <Sparkles className="w-6 h-6" />
+              <div className="flex flex-col items-center justify-center h-full text-center px-3 py-4 space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600/15 to-purple-600/20 dark:from-blue-500/20 dark:to-purple-500/25 border border-purple-500/20 flex items-center justify-center">
+                  <Compass className="w-7 h-7 text-purple-600 dark:text-purple-400" />
                 </div>
-                <h4 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                  How can I help your career today?
-                </h4>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-xs">
-                  Ask for project ideas, system architecture, interview prep, or career transition roadmaps.
-                </p>
+                <div>
+                  <h4 className="text-base font-bold text-gray-900 dark:text-white">
+                    Hi {user?.name?.split(' ')[0] || 'there'}! I&apos;m your CareerForge Copilot
+                  </h4>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-xs mx-auto leading-relaxed">
+                    I understand your active goals, quiz scores, and this platform. Ask me anything about your career or how to use CareerForge AI.
+                  </p>
+                </div>
 
-                {/* Quick Starter Pills */}
-                <div className="grid grid-cols-1 gap-2 w-full mt-6 text-left">
-                  {SUGGESTED_PROMPTS.map((item, idx) => (
+                {/* Page-Aware Smart Prompts */}
+                <div className="w-full grid grid-cols-1 gap-2 pt-1">
+                  {routeContext.prompts.map((item, idx) => (
                     <button
                       key={idx}
                       onClick={() => handleSend(item.prompt)}
-                      className="group flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/80 hover:border-purple-500 dark:hover:border-purple-500 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-all text-xs"
+                      className="flex items-center justify-between text-left px-3.5 py-2.5 rounded-xl bg-white dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/80 hover:border-purple-400 dark:hover:border-purple-500/60 hover:shadow-md transition-all group"
                     >
-                      <span className="flex items-center gap-2 text-gray-800 dark:text-gray-200 font-medium">
-                        <span>{item.icon}</span>
-                        <span>{item.label}</span>
-                      </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-purple-600 dark:group-hover:text-purple-400 group-hover:translate-x-0.5 transition-all" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-base flex-shrink-0">{item.icon}</span>
+                        <span className="text-xs font-medium text-gray-700 dark:text-gray-200 group-hover:text-purple-600 dark:group-hover:text-purple-300 truncate">
+                          {item.label}
+                        </span>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-purple-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                     </button>
                   ))}
                 </div>
+
+                {/* Quick In-App Navigation Pills */}
+                <div className="w-full pt-2 border-t border-gray-200/70 dark:border-gray-800">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">
+                    Quick Jump
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {QUICK_ROUTES.map((route) => {
+                      const Icon = route.icon;
+                      const isActive = location.pathname.startsWith(route.path);
+                      return (
+                        <button
+                          key={route.path}
+                          onClick={() => navigate(route.path)}
+                          className={cn(
+                            'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors',
+                            isActive
+                              ? 'bg-purple-600 text-white border-purple-600'
+                              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-purple-400'
+                          )}
+                        >
+                          <Icon className="w-3 h-3" />
+                          <span>{route.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             ) : (
-              messages.map((msg, index) => {
-                const isUser = msg.role === 'user';
-                return (
-                  <div
-                    key={msg.id || index}
-                    className={cn(
-                      'flex gap-2.5 max-w-[90%]',
-                      isUser ? 'ml-auto flex-row-reverse' : 'mr-auto'
-                    )}
-                  >
-                    {/* Avatar */}
+              <>
+                {messages.map((msg) => {
+                  const isUser = msg.role === 'user';
+                  return (
                     <div
+                      key={msg.id}
                       className={cn(
-                        'w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center text-xs font-bold mt-1 shadow-sm',
-                        isUser
-                          ? 'bg-gradient-to-tr from-purple-600 to-indigo-600 text-white'
-                          : 'bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300'
+                        'flex gap-2.5 max-w-full',
+                        isUser ? 'justify-end' : 'justify-start'
                       )}
                     >
-                      {isUser ? (user?.name ? user.name[0].toUpperCase() : 'U') : <Bot className="w-4 h-4" />}
-                    </div>
-
-                    {/* Bubble Content */}
-                    <div
-                      className={cn(
-                        'relative group rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-sm',
-                        isUser
-                          ? 'bg-purple-600 text-white rounded-tr-none'
-                          : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border border-gray-200/80 dark:border-gray-700/80 rounded-tl-none prose prose-xs dark:prose-invert max-w-none'
+                      {!isUser && (
+                        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+                          <Bot className="w-3.5 h-3.5 text-white" />
+                        </div>
                       )}
-                    >
-                      {isUser ? (
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
-                      ) : (
-                        <div className="space-y-2">
-                          <ReactMarkdown
-                            components={{
-                              code({ inline, className, children, ...props }: any) {
-                                return !inline ? (
-                                  <CodeBlock className={className}>
-                                    {String(children).replace(/\n$/, '')}
-                                  </CodeBlock>
-                                ) : (
-                                  <code className="bg-gray-100 dark:bg-gray-900 px-1 py-0.5 rounded text-[11px] font-mono text-purple-600 dark:text-purple-400" {...props}>
-                                    {children}
-                                  </code>
-                                );
-                              }
-                            }}
-                          >
-                            {msg.content}
-                          </ReactMarkdown>
 
-                          {/* Copy Message Action */}
+                      <div
+                        className={cn(
+                          'group relative rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm max-w-[85%] break-words',
+                          isUser
+                            ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-tr-sm shadow-sm'
+                            : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700/80 rounded-tl-sm shadow-sm'
+                        )}
+                      >
+                        {isUser ? (
+                          <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                        ) : (
+                          <div className="prose prose-sm dark:prose-invert max-w-none prose-p:leading-relaxed prose-pre:p-0 prose-pre:bg-transparent prose-headings:text-sm prose-headings:font-bold prose-headings:mt-2 prose-headings:mb-1">
+                            <ReactMarkdown
+                              components={{
+                                code({ inline, className, children, ...props }: any) {
+                                  if (!inline) {
+                                    return (
+                                      <CodeBlock className={className}>
+                                        {String(children).replace(/\n$/, '')}
+                                      </CodeBlock>
+                                    );
+                                  }
+                                  return (
+                                    <code
+                                      className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-purple-600 dark:text-purple-300 font-mono text-xs"
+                                      {...props}
+                                    >
+                                      {children}
+                                    </code>
+                                  );
+                                },
+                              }}
+                            >
+                              {msg.content}
+                            </ReactMarkdown>
+                          </div>
+                        )}
+
+                        {!isUser && (
                           <button
-                            onClick={() => handleCopy(msg.content, msg.id || String(index))}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-2 right-2 p-1 rounded bg-gray-100 dark:bg-gray-700 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
+                            onClick={() => copyToClipboard(msg.content, msg.id)}
+                            className="absolute -bottom-2 -right-2 opacity-0 group-hover:opacity-100 p-1 rounded-md bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-sm text-gray-500 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-all"
                             title="Copy response"
                           >
-                            {copiedId === (msg.id || String(index)) ? (
-                              <Check className="w-3.5 h-3.5 text-green-500" />
+                            {copiedId === msg.id ? (
+                              <Check className="w-3 h-3 text-emerald-500" />
                             ) : (
-                              <Copy className="w-3.5 h-3.5" />
+                              <Copy className="w-3 h-3" />
                             )}
                           </button>
+                        )}
+                      </div>
+
+                      {isUser && (
+                        <div className="w-7 h-7 rounded-lg bg-gray-200 dark:bg-gray-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+                          <User className="w-3.5 h-3.5 text-gray-600 dark:text-gray-300" />
                         </div>
                       )}
                     </div>
+                  );
+                })}
+
+                {isTyping && (
+                  <div className="flex gap-2.5 justify-start">
+                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+                      <Bot className="w-3.5 h-3.5 text-white" />
+                    </div>
+                    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700/80 rounded-2xl rounded-tl-sm px-4 py-2.5 shadow-sm flex items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 bg-purple-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                        <span className="w-1.5 h-1.5 bg-purple-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                        <span className="w-1.5 h-1.5 bg-purple-500 rounded-full animate-bounce" />
+                      </div>
+                      <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                        Thinking with your CareerForge context...
+                      </span>
+                    </div>
                   </div>
-                );
-              })
+                )}
+                <div ref={messagesEndRef} />
+              </>
             )}
-
-            {/* Typing Indicator */}
-            {(isLoading || isTyping) && (
-              <div className="flex gap-2.5 mr-auto">
-                <div className="w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 flex items-center justify-center text-xs shadow-sm mt-1">
-                  <Bot className="w-4 h-4" />
-                </div>
-                <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl rounded-tl-none px-4 py-3 flex items-center gap-1.5 shadow-sm">
-                  <span className="w-2 h-2 rounded-full bg-purple-500 animate-bounce"></span>
-                  <span className="w-2 h-2 rounded-full bg-purple-500 animate-bounce [animation-delay:0.2s]"></span>
-                  <span className="w-2 h-2 rounded-full bg-purple-500 animate-bounce [animation-delay:0.4s]"></span>
-                </div>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Footer */}
+          {/* Input Box */}
           <div className="p-3 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800">
-            <div className="flex items-end gap-2 bg-gray-50 dark:bg-gray-800/80 rounded-xl p-1.5 border border-gray-200 dark:border-gray-700 focus-within:border-purple-500 dark:focus-within:border-purple-500 transition-colors">
+            <div className="flex items-end gap-2 bg-gray-50 dark:bg-gray-800/90 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-purple-500/40 focus-within:border-purple-500 transition-all">
               <textarea
                 ref={textareaRef}
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Ask CareerForge AI anything..."
                 rows={1}
+                value={inputMessage}
+                onChange={handleTextareaInput}
+                onKeyDown={handleKeyDown}
+                placeholder="Ask about your career, skills, code, or this app..."
+                className="flex-1 bg-transparent text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none resize-none max-h-28 py-0.5"
                 disabled={isLoading || isTyping}
-                className="flex-1 bg-transparent border-0 resize-none px-2.5 py-1.5 text-xs text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-0 max-h-28"
               />
               <button
                 onClick={() => handleSend()}
                 disabled={!inputMessage.trim() || isLoading || isTyping}
-                className="p-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                title="Send message (Enter)"
+                className={cn(
+                  'p-2 rounded-lg transition-all flex-shrink-0',
+                  inputMessage.trim() && !isTyping
+                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md hover:shadow-lg hover:scale-105'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'
+                )}
+                title="Send message"
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center justify-between mt-2 px-1 text-[10px] text-gray-400 dark:text-gray-500">
-              <span>Shift + Enter for new line</span>
-              <span>CareerForge AI Engine</span>
+            <div className="flex items-center justify-between mt-1.5 px-1">
+              <span className="text-[10px] text-gray-400 dark:text-gray-500">
+                Enter to send · Shift+Enter for new line
+              </span>
+              <span className="text-[10px] text-purple-600 dark:text-purple-400 font-medium">
+                Context-Aware Copilot
+              </span>
             </div>
           </div>
         </div>
       )}
+
+      {/* Floating Action Button (FAB) */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={cn(
+          'fixed bottom-5 right-5 z-50 group flex items-center gap-2 rounded-full p-3.5 shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95',
+          isOpen
+            ? 'bg-gray-900 dark:bg-gray-800 text-white border border-gray-700 shadow-purple-900/30'
+            : 'bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white shadow-purple-600/40 hover:shadow-purple-600/60'
+        )}
+        title={isOpen ? 'Close CareerForge AI Copilot' : 'Ask CareerForge AI Copilot'}
+      >
+        <div className="relative flex items-center justify-center">
+          {!isOpen && (
+            <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+            </span>
+          )}
+          <Sparkles className="w-5 h-5 transition-transform group-hover:rotate-12" />
+        </div>
+        {!isOpen && (
+          <span className="text-xs font-bold tracking-wide pr-1 hidden sm:inline">
+            AI Copilot
+          </span>
+        )}
+      </button>
     </>
   );
 };

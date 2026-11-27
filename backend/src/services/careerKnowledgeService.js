@@ -625,13 +625,73 @@ function getPlatformMessagesGuide(isFollowUp, userName) {
 * Use direct messages to ask quick technical questions, align on session agendas, or share GitHub repository links before meeting!`;
 }
 
+function getPersonalProgressBrief(isFollowUp, userName, platformContext) {
+  const intro = formatHeader('🧭 Your Personalized CareerForge AI Copilot Brief', isFollowUp, userName);
+  const goal = platformContext?.activeGoal;
+  const quizScore = platformContext?.latestQuizScore;
+  const upcoming = platformContext?.upcomingSessionsCount || 0;
+
+  if (!goal && quizScore == null) {
+    return `${intro}I checked your CareerForge workspace, and you're ready to set up your baseline!
+
+---
+
+### ⚡ Recommended Next 3 Actions:
+1. **Take the Adaptive Career Quiz (\`/app/quiz\`)**: Benchmark your current skills in 10–15 minutes to unlock personalized career matches.
+2. **Create a Career Trajectory Goal (\`/app/career\`)**: Define your target role (e.g. *Senior Full-Stack Engineer* or *AI Engineer*) to generate tailored milestones, skill gaps, and 2025/2026 learning resources.
+3. **Connect with a Mentor (\`/app/mentors\`)**: Book a 1-on-1 session for resume review or mock technical interviews.
+
+Would you like me to recommend a **learning roadmap** or **portfolio project ideas** for your target stack right now?`;
+  }
+
+  const lines = [intro];
+  if (goal) {
+    lines.push(`Here is a live snapshot of your CareerForge trajectory for **${goal.targetRole}** (from *${goal.currentRole}*):\n`);
+    lines.push(`* **Overall Goal Progress**: **${goal.progress}%**`);
+    if (goal.milestones?.length) {
+      const done = goal.milestones.filter((m) => m.status === 'COMPLETED').length;
+      lines.push(`* **Milestones**: **${done}/${goal.milestones.length}** completed`);
+    }
+    if (goal.skillGaps?.length) {
+      lines.push(`\n#### 🎯 Priority Skill Gaps to Close Next:`);
+      for (const s of goal.skillGaps.slice(0, 4)) {
+        const gap = Math.max(0, (s.targetLevel || 10) - (s.currentLevel || 0));
+        lines.push(`* **${s.skillName}** — Level **${s.currentLevel}/${s.targetLevel}** (${gap > 0 ? `${gap} levels to target` : 'Target reached ✓'})`);
+      }
+    }
+  }
+
+  if (quizScore != null) {
+    lines.push(`\n* **Latest Assessment Score**: **${quizScore}%**`);
+  }
+  lines.push(`* **Upcoming Mentor Sessions**: **${upcoming}** scheduled`);
+
+  lines.push(`\n---\n\n💡 **Next Best Move**: ${
+    goal?.skillGaps?.length
+      ? `Focus this week on **${goal.skillGaps[0].skillName}** and schedule a mock review in **Find Mentors** (\`/app/mentors\`) to validate your readiness.`
+      : 'Review your upcoming milestones in **Career Trajectory** (`/app/career`) or book a mock interview in **Find Mentors** (`/app/mentors`).'
+  }`);
+
+  return lines.join('\n');
+}
+
 /**
  * 8. Main Career Advisor Routing Engine
  */
 function generateCareerAdvisorResponse(userMessage = '', messageHistory = [], options = {}) {
   const query = (userMessage || '').trim().toLowerCase();
   const userName = options.userName || 'there';
+  const platformContext = options.platformContext || null;
   const isFollowUp = Array.isArray(messageHistory) && messageHistory.length > 0;
+
+  // -------------------------------------------------------------
+  // Personalized Progress / Next Best Action Query
+  // -------------------------------------------------------------
+  if (
+    /\b(my progress|my profile|my goal|my skill\s*gaps?|summarize my|review my|what should i (do|focus|study) next|next best action|how am i doing)\b/i.test(query)
+  ) {
+    return getPersonalProgressBrief(isFollowUp, userName, platformContext);
+  }
 
   // -------------------------------------------------------------
   // Platform & Application Knowledge Queries

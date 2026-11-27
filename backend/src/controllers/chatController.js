@@ -13,7 +13,7 @@ const HTTP_STATUS_ERROR = 500;
 const chatController = {
   // POST /api/v1/chat
   createChatSession: asyncHandler(async (req, res) => {
-    const { message, sessionId } = req.body; // Accept sessionId from frontend
+    const { message, sessionId, currentPage } = req.body; // Accept sessionId and active page context from frontend
     const userEmail = req.user.email || req.user.userEmail; // Get email from JWT
     const userId = req.user.id || req.user.userId;
 
@@ -82,6 +82,48 @@ const chatController = {
     const previousMessages = [...currentMessages];
     currentMessages.push(userMessage);
 
+    // Fetch lightweight live user context (active career goal, top skill gaps, latest quiz, upcoming sessions)
+    let platformContext = null;
+    try {
+      const [activeGoal, latestQuiz, upcomingSessionsCount] = await Promise.all([
+        prisma.careerGoal.findFirst({
+          where: { userId: user.id, status: 'ACTIVE' },
+          orderBy: { updatedAt: 'desc' },
+          select: {
+            currentRole: true,
+            targetRole: true,
+            progress: true,
+            skillGaps: {
+              select: { skillName: true, currentLevel: true, targetLevel: true, priority: true },
+              orderBy: { priority: 'asc' },
+              take: 5,
+            },
+            milestones: {
+              select: { title: true, status: true },
+              take: 6,
+            },
+          },
+        }),
+        prisma.quizSession.findFirst({
+          where: { userId: user.id, completedAt: { not: null } },
+          orderBy: { completedAt: 'desc' },
+          select: { score: true, results: true, completedAt: true },
+        }),
+        prisma.mentorSession.count({
+          where: { studentId: user.id, status: 'SCHEDULED', scheduledAt: { gte: new Date() } },
+        }),
+      ]);
+
+      platformContext = {
+        currentPage: currentPage || '/app/dashboard',
+        activeGoal: activeGoal || null,
+        latestQuizScore: latestQuiz?.score ?? null,
+        upcomingSessionsCount,
+      };
+    } catch (ctxErr) {
+      console.warn('⚠️ Non-fatal error fetching platform context for chat:', ctxErr.message);
+    }
+
     // Get AI response using multi-AI service with automatic fallback
     let aiReply;
     try {
@@ -94,6 +136,8 @@ const chatController = {
           userName: user.name,
           userRole: JSON.parse(user.roles || '["STUDENT"]').join(', '),
           userBio: user.bio,
+          currentPage: currentPage || '/app/dashboard',
+          platformContext,
           taskType: 'general'
         }
       );
@@ -104,7 +148,11 @@ const chatController = {
 
     if (!aiReply) {
       const { generateCareerAdvisorResponse } = require('../services/careerKnowledgeService');
-      aiReply = generateCareerAdvisorResponse(message, previousMessages, { userName: user.name });
+      aiReply = generateCareerAdvisorResponse(message, previousMessages, {
+        userName: user.name,
+        currentPage: currentPage || '/app/dashboard',
+        platformContext,
+      });
     }
 
     // Add AI response to history
