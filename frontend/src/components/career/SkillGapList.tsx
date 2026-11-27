@@ -18,6 +18,8 @@ export default function SkillGapList({ goalId, skillGaps, onFindResources }: Ski
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingSkill, setEditingSkill] = useState<SkillGap | null>(null);
+  const [draftLevels, setDraftLevels] = useState<Record<string, number>>({});
+  const [savingSkillId, setSavingSkillId] = useState<string | null>(null);
 
   // Sort by priority and gap size
   const sortedSkills = [...skillGaps].sort((a, b) => {
@@ -29,8 +31,27 @@ export default function SkillGapList({ goalId, skillGaps, onFindResources }: Ski
     return (b.targetLevel - b.currentLevel) - (a.targetLevel - a.currentLevel);
   });
 
-  const handleProgressUpdate = async (skillId: string, newLevel: number) => {
-    await updateSkillProgress(goalId, skillId, newLevel);
+  const handleProgressUpdate = async (skill: SkillGap, newLevel: number) => {
+    const roundedLevel = Math.max(0, Math.min(10, Math.round(newLevel)));
+    const target = Math.max(1, skill.targetLevel || 10);
+    const computedProgress = Math.min(100, Math.round((roundedLevel / target) * 100));
+
+    try {
+      setSavingSkillId(skill.id);
+      await updateSkillProgress(goalId, skill.id, computedProgress, roundedLevel);
+      toast.success(`Updated ${skill.skillName} to level ${roundedLevel}/10`);
+    } catch (error) {
+      console.error('Failed to update skill level:', error);
+      toast.error('Failed to update skill level');
+      // Revert draft level on error
+      setDraftLevels((prev) => {
+        const next = { ...prev };
+        delete next[skill.id];
+        return next;
+      });
+    } finally {
+      setSavingSkillId(null);
+    }
   };
 
   const handleDelete = async (skillId: string, skillName: string) => {
@@ -219,18 +240,42 @@ export default function SkillGapList({ goalId, skillGaps, onFindResources }: Ski
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center justify-between">
                       <span>Update Current Level</span>
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        {skill.currentLevel}/10
+                        {draftLevels[skill.id] ?? skill.currentLevel}/10
+                        {savingSkillId === skill.id ? ' (Saving...)' : ''}
                       </span>
                     </label>
                     <input
                       type="range"
                       min="0"
                       max="10"
-                      step="0.5"
-                      value={skill.currentLevel}
-                      onChange={(e) => handleProgressUpdate(skill.id, parseFloat(e.target.value))}
-                      className="w-full h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-                      disabled={isLoading}
+                      step="1"
+                      value={draftLevels[skill.id] ?? skill.currentLevel}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        setDraftLevels((prev) => ({ ...prev, [skill.id]: val }));
+                      }}
+                      onMouseUp={(e) => {
+                        const val = parseInt((e.target as HTMLInputElement).value, 10);
+                        if (val !== skill.currentLevel) {
+                          handleProgressUpdate(skill, val);
+                        }
+                      }}
+                      onTouchEnd={(e) => {
+                        const val = parseInt((e.target as HTMLInputElement).value, 10);
+                        if (val !== skill.currentLevel) {
+                          handleProgressUpdate(skill, val);
+                        }
+                      }}
+                      onKeyUp={(e) => {
+                        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                          const val = parseInt((e.target as HTMLInputElement).value, 10);
+                          if (val !== skill.currentLevel) {
+                            handleProgressUpdate(skill, val);
+                          }
+                        }
+                      }}
+                      className="w-full h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700 accent-emerald-600"
+                      disabled={savingSkillId === skill.id}
                     />
                     <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
                       <span>Beginner</span>

@@ -777,9 +777,29 @@ exports.updateSkillProgress = async (req, res) => {
       const skill = await prisma.skillGap.findUnique({
         where: { id: skillId }
       });
-      
-      updateData.currentLevel = parseInt(currentLevel);
-      updateData.gap = skill.targetLevel - parseInt(currentLevel);
+
+      if (!skill) {
+        return res.status(HTTP_STATUS_NOT_FOUND).json({
+          success: false,
+          error: 'Skill gap not found'
+        });
+      }
+
+      const parsedLevel = Math.max(0, Math.min(10, Math.round(Number(currentLevel))));
+      updateData.currentLevel = parsedLevel;
+      updateData.gap = Math.max(0, skill.targetLevel - parsedLevel);
+
+      if (progress === undefined) {
+        const computedProgress = Math.min(100, Math.round((parsedLevel / Math.max(1, skill.targetLevel)) * 100));
+        updateData.progress = computedProgress;
+        if (parsedLevel >= skill.targetLevel || computedProgress >= 90) {
+          updateData.status = 'PROFICIENT';
+        } else if (parsedLevel > 0) {
+          updateData.status = 'LEARNING';
+        } else {
+          updateData.status = 'IDENTIFIED';
+        }
+      }
     }
 
     const skillGap = await prisma.skillGap.update({

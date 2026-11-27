@@ -88,7 +88,7 @@ export default function GoalDetailPage() {
     navigate('/app/career');
   };
 
-  if (isLoading) {
+  if (isLoading && !currentGoal) {
     return (
       <div className="min-h-screen p-6 bg-gray-50 dark:bg-gray-900">
         <div className="mx-auto max-w-7xl">

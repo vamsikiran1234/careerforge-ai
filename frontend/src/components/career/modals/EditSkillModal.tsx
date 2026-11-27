@@ -70,9 +70,19 @@ export default function EditSkillModal({ goalId, skill, isOpen, onClose }: EditS
     if (!validateForm()) return;
 
     try {
+      const target = Math.max(1, formData.targetLevel);
+      const progress = Math.min(100, Math.round((formData.currentLevel / target) * 100));
+      const status =
+        formData.currentLevel >= formData.targetLevel
+          ? 'PROFICIENT'
+          : formData.currentLevel > 0
+            ? 'LEARNING'
+            : 'IDENTIFIED';
       await updateSkillGap(goalId, skill.id, {
         ...formData,
         gap: formData.targetLevel - formData.currentLevel,
+        progress,
+        status,
       });
       onClose();
     } catch (error) {

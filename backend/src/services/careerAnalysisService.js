@@ -573,162 +573,410 @@ function buildFallbackSkillGaps(currentRole, targetRole) {
 }
 
 function buildFallbackLearningResources(skillsList = [], targetRole = '') {
-  const targetLower = (targetRole || '').toLowerCase();
+  const combined = `${(skillsList || []).join(' ')} ${targetRole || ''}`.toLowerCase();
+  const primarySkill = skillsList?.[0] || targetRole || 'Software Engineering';
 
-  if (/ai|machine learning|deep learning|data scientist/i.test(targetLower)) {
-    return [
+  const catalog = [];
+
+  if (/java|spring|spring\s*boot|hibernate|jpa|microservices/i.test(combined)) {
+    catalog.push(
       {
-        title: "Deep Learning Specialization by Andrew Ng",
-        type: "COURSE",
-        url: "https://www.coursera.org/specializations/deep-learning",
-        platform: "Coursera",
-        duration: "16 weeks",
+        title: 'Official Spring Boot 3 Guides & Production Patterns',
+        type: 'COURSE',
+        url: 'https://spring.io/guides',
+        platform: 'Spring.io',
+        duration: 'Self-paced',
         cost: 0,
-        difficulty: "INTERMEDIATE",
+        difficulty: 'INTERMEDIATE',
         rating: 4.9,
         relevanceScore: 0.98,
-        relatedSkills: ["Deep Learning", "PyTorch", "Neural Networks"]
+        relatedSkills: ['Java', 'Spring Boot', 'REST APIs']
       },
       {
-        title: "Practical Deep Learning for Coders",
-        type: "COURSE",
-        url: "https://course.fast.ai",
-        platform: "Fast.ai",
-        duration: "8 weeks",
+        title: 'Modern Java 21+ & Virtual Threads (Dev.java Official)',
+        type: 'ARTICLE',
+        url: 'https://dev.java/learn/',
+        platform: 'Dev.java',
+        duration: '4 weeks',
         cost: 0,
-        difficulty: "BEGINNER",
-        rating: 4.8,
-        relevanceScore: 0.95,
-        relatedSkills: ["Python", "PyTorch", "Computer Vision"]
-      },
-      {
-        title: "Hugging Face NLP Course",
-        type: "COURSE",
-        url: "https://huggingface.co/learn/nlp-course",
-        platform: "Hugging Face",
-        duration: "6 weeks",
-        cost: 0,
-        difficulty: "INTERMEDIATE",
+        difficulty: 'INTERMEDIATE',
         rating: 4.9,
         relevanceScore: 0.96,
-        relatedSkills: ["Transformers", "NLP", "LLMs"]
+        relatedSkills: ['Java 21', 'Concurrency', 'Backend']
       },
       {
-        title: "Generative AI with Large Language Models (AWS & DeepLearning.AI)",
-        type: "COURSE",
-        url: "https://www.coursera.org/learn/generative-ai-with-llms",
-        platform: "Coursera",
-        duration: "3 weeks",
+        title: 'Spring Security 6, JWT & Production Persistence (Baeldung)',
+        type: 'ARTICLE',
+        url: 'https://www.baeldung.com/spring-boot',
+        platform: 'Baeldung',
+        duration: '3 weeks',
         cost: 0,
-        difficulty: "INTERMEDIATE",
+        difficulty: 'INTERMEDIATE',
+        rating: 4.8,
+        relevanceScore: 0.95,
+        relatedSkills: ['Spring Security', 'Spring Data JPA', 'Spring Boot']
+      },
+      {
+        title: 'Microservices Architecture Patterns & Resilience',
+        type: 'ARTICLE',
+        url: 'https://microservices.io/patterns/index.html',
+        platform: 'Microservices.io',
+        duration: '2 weeks',
+        cost: 0,
+        difficulty: 'ADVANCED',
+        rating: 4.8,
+        relevanceScore: 0.92,
+        relatedSkills: ['Microservices', 'Distributed Systems', 'Java']
+      }
+    );
+  }
+
+  if (/system\s*design|architecture|scalability|distributed/i.test(combined)) {
+    catalog.push(
+      {
+        title: 'System Design Primer (Scalable Architecture)',
+        type: 'PROJECT',
+        url: 'https://github.com/donnemartin/system-design-primer',
+        platform: 'GitHub',
+        duration: '6 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.9,
+        relevanceScore: 0.98,
+        relatedSkills: ['System Design', 'Scalability', 'Caching']
+      },
+      {
+        title: 'ByteByteGo System Design Visual Guides',
+        type: 'ARTICLE',
+        url: 'https://bytebytego.com/guides/',
+        platform: 'ByteByteGo',
+        duration: '4 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.9,
+        relevanceScore: 0.96,
+        relatedSkills: ['System Design', 'Load Balancing', 'Architecture']
+      },
+      {
+        title: 'Interactive System Design Roadmap (Roadmap.sh)',
+        type: 'ARTICLE',
+        url: 'https://roadmap.sh/system-design',
+        platform: 'Roadmap.sh',
+        duration: 'Self-paced',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
         rating: 4.8,
         relevanceScore: 0.94,
-        relatedSkills: ["RAG", "LLMs", "Fine-Tuning"]
+        relatedSkills: ['System Design', 'Distributed Systems']
+      }
+    );
+  }
+
+  if (/ai|machine\s*learning|deep\s*learning|rag|llm|generative|pytorch|nlp|data\s*scien/i.test(combined)) {
+    catalog.push(
+      {
+        title: 'DeepLearning.AI Short Courses (RAG, AI Agents & LLMs)',
+        type: 'COURSE',
+        url: 'https://www.deeplearning.ai/short-courses/',
+        platform: 'DeepLearning.AI',
+        duration: 'Self-paced',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.9,
+        relevanceScore: 0.99,
+        relatedSkills: ['LLMs', 'RAG', 'AI Agents']
       },
       {
-        title: "Full Stack Deep Learning (Production MLOps)",
-        type: "COURSE",
-        url: "https://fullstackdeeplearning.com",
-        platform: "Full Stack Deep Learning",
-        duration: "5 weeks",
+        title: 'Hugging Face LLM & Agents Course',
+        type: 'COURSE',
+        url: 'https://huggingface.co/learn/nlp-course',
+        platform: 'Hugging Face',
+        duration: '6 weeks',
         cost: 0,
-        difficulty: "ADVANCED",
-        rating: 4.9,
-        relevanceScore: 0.92,
-        relatedSkills: ["FastAPI", "Docker", "MLOps"]
-      }
-    ];
-  } else if (/web|frontend|fullstack|react/i.test(targetLower)) {
-    return [
-      {
-        title: "The Full Stack Open (University of Helsinki)",
-        type: "COURSE",
-        url: "https://fullstackopen.com/en",
-        platform: "University of Helsinki",
-        duration: "12 weeks",
-        cost: 0,
-        difficulty: "INTERMEDIATE",
+        difficulty: 'INTERMEDIATE',
         rating: 4.9,
         relevanceScore: 0.97,
-        relatedSkills: ["React", "TypeScript", "Node.js"]
+        relatedSkills: ['Transformers', 'NLP', 'Fine-Tuning']
       },
       {
-        title: "Next.js Official Interactive Learning Course",
-        type: "COURSE",
-        url: "https://nextjs.org/learn",
-        platform: "Next.js",
-        duration: "2 weeks",
+        title: 'PyTorch Official Production & Autograd Tutorials',
+        type: 'COURSE',
+        url: 'https://pytorch.org/tutorials/',
+        platform: 'PyTorch',
+        duration: '4 weeks',
         cost: 0,
-        difficulty: "BEGINNER",
+        difficulty: 'INTERMEDIATE',
+        rating: 4.8,
+        relevanceScore: 0.95,
+        relatedSkills: ['PyTorch', 'Deep Learning', 'Python']
+      },
+      {
+        title: 'Full Stack Deep Learning (Production LLMOps)',
+        type: 'COURSE',
+        url: 'https://fullstackdeeplearning.com',
+        platform: 'Full Stack Deep Learning',
+        duration: '5 weeks',
+        cost: 0,
+        difficulty: 'ADVANCED',
+        rating: 4.9,
+        relevanceScore: 0.93,
+        relatedSkills: ['MLOps', 'FastAPI', 'Evaluation']
+      }
+    );
+  }
+
+  if (/react|typescript|next\.?js|frontend|front\s*end|web|javascript|tailwind|ui/i.test(combined)) {
+    catalog.push(
+      {
+        title: 'React Official Modern Documentation & Patterns',
+        type: 'COURSE',
+        url: 'https://react.dev/learn',
+        platform: 'React.dev',
+        duration: '3 weeks',
+        cost: 0,
+        difficulty: 'BEGINNER',
+        rating: 4.9,
+        relevanceScore: 0.98,
+        relatedSkills: ['React', 'Hooks', 'State Management']
+      },
+      {
+        title: 'Total TypeScript Essentials & Type-Level Programming',
+        type: 'COURSE',
+        url: 'https://www.totaltypescript.com/tutorials',
+        platform: 'Total TypeScript',
+        duration: '3 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.9,
+        relevanceScore: 0.97,
+        relatedSkills: ['TypeScript', 'Generics', 'Type Safety']
+      },
+      {
+        title: 'Next.js Official App Router & Server Components Course',
+        type: 'COURSE',
+        url: 'https://nextjs.org/learn',
+        platform: 'Vercel / Next.js',
+        duration: '2 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
         rating: 4.9,
         relevanceScore: 0.96,
-        relatedSkills: ["Next.js", "React", "Server Components"]
+        relatedSkills: ['Next.js', 'React', 'Full Stack']
       },
       {
-        title: "Total TypeScript Essentials",
-        type: "COURSE",
-        url: "https://www.totaltypescript.com/tutorials",
-        platform: "Total TypeScript",
-        duration: "3 weeks",
+        title: 'Full Stack Open (University of Helsinki)',
+        type: 'COURSE',
+        url: 'https://fullstackopen.com/en',
+        platform: 'University of Helsinki',
+        duration: '12 weeks',
         cost: 0,
-        difficulty: "INTERMEDIATE",
+        difficulty: 'INTERMEDIATE',
         rating: 4.9,
         relevanceScore: 0.95,
-        relatedSkills: ["TypeScript", "Generics"]
-      },
-      {
-        title: "Prisma ORM & PostgreSQL Mastery",
-        type: "ARTICLE",
-        url: "https://www.prisma.io/docs/getting-started",
-        platform: "Prisma",
-        duration: "1 week",
-        cost: 0,
-        difficulty: "BEGINNER",
-        rating: 4.8,
-        relevanceScore: 0.91,
-        relatedSkills: ["PostgreSQL", "Database Design"]
+        relatedSkills: ['React', 'Node.js', 'TypeScript']
       }
-    ];
-  } else {
-    return [
-      {
-        title: "CS50: Introduction to Computer Science (Harvard)",
-        type: "COURSE",
-        url: "https://cs50.harvard.edu/x",
-        platform: "Harvard edX",
-        duration: "10 weeks",
-        cost: 0,
-        difficulty: "BEGINNER",
-        rating: 4.9,
-        relevanceScore: 0.95,
-        relatedSkills: ["Algorithms", "Data Structures", "C/Python"]
-      },
-      {
-        title: "NeetCode 150 - Essential Coding Patterns",
-        type: "PROJECT",
-        url: "https://neetcode.io/practice",
-        platform: "NeetCode",
-        duration: "8 weeks",
-        cost: 0,
-        difficulty: "INTERMEDIATE",
-        rating: 4.9,
-        relevanceScore: 0.94,
-        relatedSkills: ["Algorithms", "Problem Solving"]
-      },
-      {
-        title: "Docker Curriculum: A Getting Started Guide",
-        type: "TUTORIAL",
-        url: "https://docker-curriculum.com",
-        platform: "Docker Curriculum",
-        duration: "1 week",
-        cost: 0,
-        difficulty: "BEGINNER",
-        rating: 4.8,
-        relevanceScore: 0.9,
-        relatedSkills: ["Docker", "Containerization"]
-      }
-    ];
+    );
   }
+
+  if (/sql|postgres|mysql|database|redis|prisma|mongo|orm/i.test(combined)) {
+    catalog.push(
+      {
+        title: 'Use The Index, Luke! (SQL Indexing & Performance)',
+        type: 'BOOK',
+        url: 'https://use-the-index-luke.com/',
+        platform: 'Use The Index, Luke',
+        duration: '2 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.9,
+        relevanceScore: 0.97,
+        relatedSkills: ['SQL', 'PostgreSQL', 'Query Optimization']
+      },
+      {
+        title: 'Prisma ORM & Modern PostgreSQL Modeling',
+        type: 'ARTICLE',
+        url: 'https://www.prisma.io/docs/getting-started',
+        platform: 'Prisma',
+        duration: '1 week',
+        cost: 0,
+        difficulty: 'BEGINNER',
+        rating: 4.8,
+        relevanceScore: 0.94,
+        relatedSkills: ['PostgreSQL', 'Prisma', 'Database Design']
+      },
+      {
+        title: 'Redis University (Caching, Streams & Rate Limiting)',
+        type: 'COURSE',
+        url: 'https://university.redis.io/',
+        platform: 'Redis University',
+        duration: '2 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.8,
+        relevanceScore: 0.93,
+        relatedSkills: ['Redis', 'Caching', 'Backend']
+      }
+    );
+  }
+
+  if (/docker|kubernetes|k8s|aws|cloud|devops|ci\/cd|terraform/i.test(combined)) {
+    catalog.push(
+      {
+        title: 'Docker Official Production Containers & Compose Guide',
+        type: 'COURSE',
+        url: 'https://docs.docker.com/get-started/',
+        platform: 'Docker Docs',
+        duration: '2 weeks',
+        cost: 0,
+        difficulty: 'BEGINNER',
+        rating: 4.9,
+        relevanceScore: 0.97,
+        relatedSkills: ['Docker', 'Containers', 'DevOps']
+      },
+      {
+        title: 'Kubernetes Official Interactive Tutorials',
+        type: 'COURSE',
+        url: 'https://kubernetes.io/docs/tutorials/',
+        platform: 'Kubernetes.io',
+        duration: '4 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.8,
+        relevanceScore: 0.96,
+        relatedSkills: ['Kubernetes', 'Orchestration', 'Cloud']
+      },
+      {
+        title: 'AWS Skill Builder (Cloud Architecting & Serverless)',
+        type: 'CERTIFICATION',
+        url: 'https://explore.skillbuilder.aws/',
+        platform: 'AWS',
+        duration: '6 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.8,
+        relevanceScore: 0.95,
+        relatedSkills: ['AWS', 'Cloud Architecture', 'IAM']
+      }
+    );
+  }
+
+  if (/dsa|algorithm|data\s*structure|leetcode|interview|coding/i.test(combined)) {
+    catalog.push(
+      {
+        title: 'NeetCode 150 — Essential Coding Interview Patterns',
+        type: 'PROJECT',
+        url: 'https://neetcode.io/practice',
+        platform: 'NeetCode',
+        duration: '6 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.9,
+        relevanceScore: 0.98,
+        relatedSkills: ['Algorithms', 'Data Structures', 'Coding Interviews']
+      },
+      {
+        title: 'Tech Interview Handbook (Algorithms & Behavioral)',
+        type: 'ARTICLE',
+        url: 'https://www.techinterviewhandbook.org/',
+        platform: 'Tech Interview Handbook',
+        duration: '3 weeks',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.9,
+        relevanceScore: 0.95,
+        relatedSkills: ['Interview Prep', 'Algorithms', 'System Design']
+      }
+    );
+  }
+
+  if (/leadership|communication|soft\s*skill|management|mentorship/i.test(combined)) {
+    catalog.push(
+      {
+        title: 'Google Engineering Practices (Code Review & Technical Leadership)',
+        type: 'ARTICLE',
+        url: 'https://google.github.io/eng-practices/',
+        platform: 'Google',
+        duration: '1 week',
+        cost: 0,
+        difficulty: 'INTERMEDIATE',
+        rating: 4.9,
+        relevanceScore: 0.96,
+        relatedSkills: ['Code Review', 'Engineering Leadership', 'Communication']
+      },
+      {
+        title: 'StaffEng — Archetypes & Senior Technical Leadership',
+        type: 'ARTICLE',
+        url: 'https://staffeng.com/guides/',
+        platform: 'StaffEng',
+        duration: '2 weeks',
+        cost: 0,
+        difficulty: 'ADVANCED',
+        rating: 4.8,
+        relevanceScore: 0.94,
+        relatedSkills: ['Technical Leadership', 'Architecture', 'Influence']
+      }
+    );
+  }
+
+  if (catalog.length > 0) {
+    const seen = new Set();
+    return catalog.filter((item) => {
+      if (seen.has(item.url)) return false;
+      seen.add(item.url);
+      return true;
+    }).slice(0, 6);
+  }
+
+  return [
+    {
+      title: `${primarySkill} Interactive Learning Roadmap`,
+      type: 'ARTICLE',
+      url: 'https://roadmap.sh/',
+      platform: 'Roadmap.sh',
+      duration: 'Self-paced',
+      cost: 0,
+      difficulty: 'INTERMEDIATE',
+      rating: 4.9,
+      relevanceScore: 0.94,
+      relatedSkills: [primarySkill, 'Engineering Fundamentals']
+    },
+    {
+      title: 'NeetCode 150 — Essential Coding Interview Patterns',
+      type: 'PROJECT',
+      url: 'https://neetcode.io/practice',
+      platform: 'NeetCode',
+      duration: '6 weeks',
+      cost: 0,
+      difficulty: 'INTERMEDIATE',
+      rating: 4.9,
+      relevanceScore: 0.92,
+      relatedSkills: ['Algorithms', 'Data Structures', 'Problem Solving']
+    },
+    {
+      title: 'System Design Primer (Scalable Systems)',
+      type: 'PROJECT',
+      url: 'https://github.com/donnemartin/system-design-primer',
+      platform: 'GitHub',
+      duration: '6 weeks',
+      cost: 0,
+      difficulty: 'INTERMEDIATE',
+      rating: 4.9,
+      relevanceScore: 0.91,
+      relatedSkills: ['System Design', 'Architecture']
+    },
+    {
+      title: 'Google Engineering Practices Documentation',
+      type: 'ARTICLE',
+      url: 'https://google.github.io/eng-practices/',
+      platform: 'Google',
+      duration: '1 week',
+      cost: 0,
+      difficulty: 'INTERMEDIATE',
+      rating: 4.8,
+      relevanceScore: 0.89,
+      relatedSkills: ['Engineering Standards', 'Code Quality']
+    }
+  ];
 }
 
 /**
@@ -1051,33 +1299,32 @@ async function recommendLearningResources({ skills, targetRole, budget = 'free' 
   const messages = [
     {
       role: 'system',
-      content: `You are a learning resource curator for career development. Recommend high-quality, relevant learning resources with REAL, WORKING URLs. Always respond in JSON format.`
+      content: `You are a principal engineering mentor and technical curriculum curator (2025/2026 standards). Recommend modern, authoritative, high-signal learning resources with REAL, WORKING URLs directly relevant to the user's exact skill gaps and target role. Always respond in valid JSON.`
     },
     {
       role: 'user',
-      content: `Recommend learning resources for:
-- Skills to learn: ${skillsList.join(', ')}
+      content: `Recommend modern, up-to-date learning resources for:
+- Specific Skills to Master: ${skillsList.join(', ')}
 - Target Role: ${targetRole}
 - Budget Preference: ${budget}
 
-Return JSON array of 3-5 resources per skill (max 20 total):
+Return a JSON array of 4-6 highly relevant, industry-standard resources (avoid outdated or generic motivational articles):
 [
   {
-    "title": "resource title",
+    "title": "specific, modern resource title",
     "type": "COURSE/BOOK/ARTICLE/VIDEO/PROJECT/CERTIFICATION",
-    "url": "MUST be a real, working URL - use these platforms: https://www.udemy.com, https://www.coursera.org, https://www.youtube.com, https://github.com, https://www.freecodecamp.org, https://www.linkedin.com/learning, https://flutter.dev, https://dart.dev",
-    "platform": "platform name (Udemy, Coursera, YouTube, GitHub, etc.)",
-    "duration": "time estimate",
+    "url": "MUST be a real, active, authoritative URL (e.g. official docs like spring.io/guides, react.dev/learn, pytorch.org/tutorials, huggingface.co/learn, deeplearning.ai/short-courses, roadmap.sh, bytebytego.com, neetcode.io, github.com, docs.docker.com, kubernetes.io/docs)",
+    "platform": "platform name",
+    "duration": "realistic time estimate",
     "cost": 0 or price,
     "difficulty": "BEGINNER/INTERMEDIATE/ADVANCED",
-    "rating": 7-10 (realistic ratings only),
-    "relevanceScore": 0.7-1.0,
-    "relatedSkills": ["skill1", "skill2", "skill3"]
+    "rating": 4.5-5.0,
+    "relevanceScore": 0.85-1.0,
+    "relatedSkills": ["exact matching skill1", "skill2"]
   }
 ]
 
-CRITICAL: Every URL must be a real, accessible URL. Do not use placeholder URLs or "Search: [query]". 
-Prioritize free resources if budget is 'free'. Include mix of resource types.`
+CRITICAL: Every resource MUST directly teach the requested skills (${skillsList.join(', ')}) using current 2025/2026 industry practices and real working URLs.`
     }
   ];
 
@@ -1087,23 +1334,15 @@ Prioritize free resources if budget is 'free'. Include mix of resource types.`
     const jsonMatch = response.match(/\[[\s\S]*\]/);
     if (jsonMatch) {
       const resources = JSON.parse(jsonMatch[0]);
+      const curatedFallbacks = buildFallbackLearningResources(skillsList, targetRole);
       
-      // Validate and fix URLs
+      // Validate and fix URLs using skill-aware curated resources
       return resources.map((resource, index) => {
-        // Check if URL is valid
-        if (!resource.url || !resource.url.startsWith('http') || resource.url.includes('Search:')) {
-          // Use fallback resources based on skill
-          const skillLower = skillsList[0]?.toLowerCase() || 'general';
-          
-          if (skillLower.includes('flutter') || skillLower.includes('dart')) {
-            return platforms.flutter[index % platforms.flutter.length];
-          }
-          
-          return platforms.general[index % platforms.general.length];
+        if (!resource.url || !resource.url.startsWith('http') || resource.url.includes('Search:') || resource.url.includes('example.com')) {
+          return curatedFallbacks[index % curatedFallbacks.length];
         }
         
-        // Ensure relatedSkills exists
-        if (!resource.relatedSkills) {
+        if (!resource.relatedSkills || resource.relatedSkills.length === 0) {
           resource.relatedSkills = skillsList.slice(0, 3);
         }
         
