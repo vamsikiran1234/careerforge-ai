@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/utils';
 import { useAuthStore } from '@/store/auth';
-import axios from 'axios';
+import { useRole } from '@/contexts/RoleContext';
 import { 
   MessageSquare, 
   BookOpen, 
@@ -18,9 +18,6 @@ import {
   Target
 } from 'lucide-react';
 import { Logo } from './ui/Logo';
-import { getValidAuthToken } from '@/lib/api-client';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
 const navigation = [
   { name: 'Dashboard', href: '/app/dashboard', icon: Home },
@@ -34,49 +31,10 @@ const navigation = [
 
 export const Sidebar: React.FC = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isMentor, setIsMentor] = useState(false);
+  const { isMentor } = useRole();
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout, user } = useAuthStore();
-
-  const checkMentorStatus = async () => {
-    if (!user) {
-      setIsMentor(false);
-      return;
-    }
-
-    try {
-      const token = getValidAuthToken();
-      if (!token) {
-        setIsMentor(false);
-        return;
-      }
-
-      const response = await axios.get(`${API_URL}/mentorship/profile`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      // User is a mentor if they have a profile with status ACTIVE or PENDING
-      if (response.data.success && response.data.data) {
-        const profile = response.data.data;
-        setIsMentor(profile.status === 'ACTIVE' || profile.status === 'PENDING');
-      } else {
-        setIsMentor(false);
-      }
-    } catch {
-      // If 404, user is not a mentor
-      setIsMentor(false);
-    }
-  };
-
-  // Check if user is a mentor - only run once on mount
-  useEffect(() => {
-    let mounted = true;
-    if (mounted && user) {
-      checkMentorStatus();
-    }
-    return () => { mounted = false; };
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { logout } = useAuthStore();
 
   const handleLogout = () => {
     logout();

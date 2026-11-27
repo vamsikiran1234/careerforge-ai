@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import axios from 'axios';
+import { useRateLimitStore } from './rateLimit';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -229,14 +230,18 @@ export const useNotificationStore = create<NotificationStore>((set, get) => ({
   },
 
   startPolling: () => {
-    // Fetch immediately
-    get().fetchUnreadCount();
+    // Fetch immediately unless currently rate-limited
+    if (!useRateLimitStore.getState().isRateLimited) {
+      get().fetchUnreadCount();
+    }
     
-    // Then poll every 30 seconds
+    // Then poll every 60 seconds (paused automatically while rate-limited)
     if (!pollInterval) {
       pollInterval = setInterval(() => {
-        get().fetchUnreadCount();
-      }, 30000); // 30 seconds
+        if (!useRateLimitStore.getState().isRateLimited) {
+          get().fetchUnreadCount();
+        }
+      }, 60000);
     }
   },
 

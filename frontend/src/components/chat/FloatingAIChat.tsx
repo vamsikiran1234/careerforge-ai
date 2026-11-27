@@ -82,12 +82,20 @@ export const FloatingAIChat: React.FC = () => {
     };
   }, []);
 
-  // Load chat sessions on mount and select the latest session if available
+  // Load chat sessions on mount only if not already loaded, and select the latest session
   useEffect(() => {
-    loadSessions().then(() => {
-      const state = useChatStore.getState();
-      if (!state.currentSession && state.sessions.length > 0) {
+    const state = useChatStore.getState();
+    if (state.sessions.length > 0) {
+      if (!state.currentSession) {
         state.loadSession(state.sessions[0].id);
+      }
+      return;
+    }
+
+    loadSessions().then(() => {
+      const updated = useChatStore.getState();
+      if (!updated.currentSession && updated.sessions.length > 0) {
+        updated.loadSession(updated.sessions[0].id);
       }
     });
   }, [loadSessions]);

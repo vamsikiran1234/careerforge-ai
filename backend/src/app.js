@@ -12,7 +12,7 @@ const { errorHandler, notFound } = require('./middlewares/errorMiddleware');
 
 // Constants
 const RATE_LIMIT_WINDOW_MS = 900000; // 15 minutes
-const RATE_LIMIT_MAX_REQUESTS = 100; // Maximum requests per window
+const RATE_LIMIT_MAX_REQUESTS = 1000; // Maximum requests per window
 const HTTP_STATUS_OK = 200;
 
 // Import routes

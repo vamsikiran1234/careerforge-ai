@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { getValidAuthToken } from '@/lib/api-client';
+import { apiCache } from '@/utils/apiCache';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
@@ -46,17 +47,24 @@ export const RoleProvider: React.FC<RoleProviderProps> = ({ children }) => {
         return;
       }
 
-      // Check if user is a mentor
+      // Check if user is a mentor (cached & deduplicated across StrictMode / mounts)
       try {
         console.log('🔍 RoleContext: Checking mentor profile...');
-        const mentorResponse = await axios.get(`${API_URL}/mentorship/profile`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const mentorData = await apiCache.get(
+          `mentorship:profile:${token.slice(-12)}`,
+          async () => {
+            const mentorResponse = await axios.get(`${API_URL}/mentorship/profile`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            return mentorResponse.data;
+          },
+          120000
+        );
 
-        console.log('✅ RoleContext: Mentor response:', mentorResponse.data);
+        console.log('✅ RoleContext: Mentor response:', mentorData);
         
-        if (mentorResponse.data.success && mentorResponse.data.data) {
-          const profile = mentorResponse.data.data;
+        if (mentorData.success && mentorData.data) {
+          const profile = mentorData.data;
           console.log('📊 RoleContext: Mentor profile status:', profile.status);
           // Add mentor role if profile exists and is active or pending
           if (profile.status === 'ACTIVE' || profile.status === 'PENDING') {

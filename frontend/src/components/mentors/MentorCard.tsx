@@ -14,6 +14,7 @@ import {
   Calendar
 } from 'lucide-react';
 import axios from 'axios';
+import { apiCache } from '@/utils/apiCache';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
@@ -39,9 +40,16 @@ export const MentorCard: React.FC<MentorCardProps> = ({ mentor, onClick }) => {
   
   const fetchAvailability = async () => {
     try {
-      const response = await axios.get(`${API_URL}/sessions/availability/${mentor.id}`);
-      if (response.data.success) {
-        const slots = response.data.data.availableSlots || [];
+      const data = await apiCache.get(
+        `sessions:availability:${mentor.id}`,
+        async () => {
+          const response = await axios.get(`${API_URL}/sessions/availability/${mentor.id}`);
+          return response.data;
+        },
+        120000 // Cache for 2 minutes to prevent N+1 burst on StrictMode / re-renders
+      );
+      if (data?.success) {
+        const slots = data.data?.availableSlots || [];
         setAvailableSlots(slots.length);
       }
     } catch (error) {
